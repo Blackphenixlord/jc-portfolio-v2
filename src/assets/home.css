@@ -1,0 +1,157 @@
+/* Home page. The one loud thing is the hero: a sheet of Kapton gold foil,
+   the crinkled insulation wrapped around spacecraft, lit by the pointer.
+   Everything after it is quiet: cleanroom white, flight-suit blue, and
+   remove-before-flight red tags on work that is still in progress. */
+@layer pages {
+  /* Hero */
+  .foil-hero {
+    position: relative; isolation: isolate; overflow: clip;
+    min-block-size: min(calc(100svh - 4rem), 60rem);
+    display: grid;
+    background:
+      radial-gradient(120% 90% at 70% 20%, #f6d98b 0%, #d9a440 32%, #a8701d 62%, #6b4310 100%);
+    color: var(--hull);
+  }
+  .foil { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; z-index: -1; }
+  .fh {
+    display: grid; grid-template-rows: 1fr auto; gap: var(--s-6);
+    padding-block: var(--s-7) var(--s-6);
+  }
+  .placard {
+    justify-self: end; align-self: start; max-inline-size: 30rem;
+    background: #fbfcfd; color: #16202e;
+    padding: var(--s-6) var(--s-6) var(--s-5);
+    border-radius: 3px;
+    box-shadow: 0 1px 0 #fff inset, 0 18px 40px -18px rgb(40 22 0 / 0.55);
+    display: grid; gap: var(--s-5);
+    /* Four rivets, one per corner. */
+    background-image:
+      radial-gradient(circle at 14px 14px, #9aa3ad 0 3px, transparent 3.5px),
+      radial-gradient(circle at calc(100% - 14px) 14px, #9aa3ad 0 3px, transparent 3.5px),
+      radial-gradient(circle at 14px calc(100% - 14px), #9aa3ad 0 3px, transparent 3.5px),
+      radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), #9aa3ad 0 3px, transparent 3.5px);
+  }
+  .placard { position: relative; }
+  .placard p { font-size: var(--t-m); line-height: 1.45; }
+  .placard .maker {
+    display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-xs); font-stretch: var(--w-narrow);
+    color: #4d5a6b; padding-block-start: var(--s-3); border-block-start: 1px solid #d5dbe2;
+  }
+  .placard .maker svg { inline-size: 30px; block-size: 24px; flex: none; }
+  .placard .btn-primary { background: #1f44a0; color: #fff; border-color: #1f44a0; }
+  .placard .btn-quiet { color: #16202e; border-color: #16202e; background: transparent; }
+  .placard a:focus-visible { outline: 3px solid #1f44a0; outline-offset: 3px; }
+
+  .name {
+    align-self: end;
+    font-size: clamp(3.6rem, 0.5rem + 14.5vw, 15.5rem);
+    font-stretch: 125%; font-weight: 800;
+    line-height: 0.8; letter-spacing: -0.045em;
+    color: var(--hull);
+    text-shadow: 0 1px 0 rgb(255 236 180 / 0.45), 0 -1px 0 rgb(60 35 0 / 0.35);
+    margin-inline-start: -0.04em;
+  }
+  .name span { display: block; }
+  @media (max-width: 760px) {
+    .fh { grid-template-rows: auto auto; align-content: space-between; }
+    .placard { justify-self: stretch; padding: var(--s-5); order: 2; }
+    .name { order: 1; align-self: start; }
+  }
+
+  /* Track record */
+  .record { background: #1f44a0; color: #fff; padding-block: var(--s-8); }
+  .record a { color: #fff; }
+  .record a:focus-visible { outline-color: #fff; }
+  .record-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-7); align-items: center; }
+  .record-photo { position: relative; }
+  .record-photo img { aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; inline-size: 100%; border-radius: 3px; }
+  .record-photo figcaption { margin-block-start: var(--s-2); font-size: var(--t-xs); color: rgb(255 255 255 / 0.8); }
+  .record h2 { font-size: var(--t-xl); font-stretch: 120%; margin-block-end: var(--s-5); }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; }
+  .facts > div { padding: var(--s-5) var(--s-5) var(--s-5) 0; border-block-start: 1px solid rgb(255 255 255 / 0.35); }
+  .facts dt { font-size: var(--t-s); color: rgb(255 255 255 / 0.8); }
+  .facts .v { font-size: var(--t-l); font-weight: 700; font-stretch: 105%; line-height: 1.15; margin-block: var(--s-1); }
+  .facts dd:not(.v) { font-size: var(--t-s); color: rgb(255 255 255 / 0.8); }
+  @media (max-width: 900px) {
+    .record-grid { grid-template-columns: 1fr; }
+    .record-photo img { aspect-ratio: 4 / 3; }
+  }
+  @media (max-width: 520px) { .facts { grid-template-columns: 1fr; } }
+
+  /* Case studies: big picture, short text, one per row */
+  .cases { display: grid; gap: var(--s-9); margin-block-start: var(--s-6); }
+  .case { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s-6); align-items: center; }
+  .case:nth-child(even) .case-media { order: 2; }
+  .case-media { display: block; overflow: hidden; border-radius: 3px; background: var(--sheet); }
+  .case-media img { aspect-ratio: 16 / 10; object-fit: cover; inline-size: 100%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .case-media img { transition: transform 700ms var(--ease); }
+    .case:hover .case-media img { transform: scale(1.03); }
+  }
+  .case-blank {
+    display: grid; place-items: end start; aspect-ratio: 16 / 10; padding: var(--s-5);
+    background: var(--teal); color: var(--teal-ink);
+    font-size: clamp(2rem, 1rem + 4vw, 4.5rem); font-stretch: 125%; font-weight: 800;
+    line-height: 0.9; letter-spacing: -0.03em;
+  }
+  .case-text { display: grid; gap: var(--s-3); justify-items: start; }
+  .case-org { color: var(--ink-2); font-size: var(--t-s); }
+  .case h3 { font-size: clamp(2rem, 1.2rem + 3vw, 3.6rem); font-stretch: 120%; font-weight: 780; line-height: 0.95; letter-spacing: -0.03em; }
+  .case h3 a { color: var(--ink); text-decoration: none; }
+  .case h3 a:hover { color: var(--teal); }
+  .case h3 a::after { content: ''; position: absolute; inset: 0; }
+  .case { position: relative; }
+  .case-text p:not(.case-org) { color: var(--ink-2); max-inline-size: 40ch; }
+  @media (max-width: 900px) {
+    .case { grid-template-columns: 1fr; gap: var(--s-4); }
+    .case:nth-child(even) .case-media { order: 0; }
+    .cases { gap: var(--s-8); }
+  }
+
+  /* Status: finished work in plain bold, unfinished work as a red flight tag */
+  .foil-hero ~ .section .status[data-kind='progress'] {
+    position: relative; display: inline-flex; align-items: center; gap: var(--s-2);
+    background: var(--redline); color: #fff; font-size: var(--t-xs); font-weight: 700;
+    padding: 3px var(--s-3) 3px var(--s-2); border-radius: 2px 2px 2px 2px;
+    clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+    padding-inline-start: 16px; border: 0; outline: 0;
+  }
+  .foil-hero ~ .section .status[data-kind='progress']::before {
+    content: ''; position: static; inline-size: 5px; block-size: 5px; border-radius: 50%;
+    background: var(--film); border: 0; inset: auto; mask: none;
+  }
+  .foil-hero ~ .section .status[data-kind='done'] { color: var(--teal); }
+
+  .more-h { font-size: var(--t-l); font-stretch: 115%; margin-block: var(--s-9) var(--s-4); }
+  .more { border-block-start: var(--line-2) solid var(--ink); }
+  .more li {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s-2) var(--s-5); align-items: baseline;
+    padding-block: var(--s-4); border-block-end: var(--line) solid var(--rule); position: relative;
+  }
+  .more a { color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--t-m); font-stretch: 110%; }
+  .more a::after { content: ''; position: absolute; inset: 0; }
+  .more li:hover a { color: var(--teal); }
+  .more span { color: var(--ink-2); font-size: var(--t-s); }
+  @media (max-width: 640px) {
+    .more li { grid-template-columns: 1fr auto; }
+    .more span { grid-column: 1; grid-row: 2; }
+  }
+
+  /* Contact */
+  .reach-big { padding-block: var(--s-9); border-block-start: var(--line) solid var(--rule); }
+  .reach-big h2 { font-size: var(--t-xl); font-stretch: 120%; }
+  .reach-big p { color: var(--ink-2); margin-block: var(--s-3) var(--s-5); }
+  .reach-big .email { margin: 0 0 var(--s-6); }
+  .reach-big .email a {
+    font-size: clamp(1.6rem, 0.6rem + 4.6vw, 5rem); font-stretch: 112%; font-weight: 780;
+    letter-spacing: -0.03em; color: var(--ink); text-decoration-thickness: 3px; text-underline-offset: 0.12em;
+    text-decoration-color: var(--foil); overflow-wrap: anywhere;
+  }
+  .reach-big .email a:hover { color: var(--teal); }
+
+  @media print {
+    .foil-hero { background: none; min-block-size: 0; }
+    .foil { display: none; }
+    .record { background: none; color: inherit; }
+  }
+}

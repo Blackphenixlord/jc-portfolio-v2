@@ -40,13 +40,15 @@
   :root {
     color-scheme: light;
     /* Colour: drafting film and ink */
-    --film: #eef3f2;        /* page */
-    --sheet: #f8fbfa;       /* raised panels, title block cells */
-    --ink: #10292c;         /* text and rules, 13.6:1 on film */
-    --ink-2: #4a6260;       /* secondary text, 5.8:1 */
-    --teal: #0b6e6e;        /* links and the primary action, 5.4:1 */
-    --teal-ink: #ffffff;    /* text on teal */
-    --redline: #b3261e;     /* revision marks: work still changing, 5.8:1 */
+    --film: #eef1f4;        /* page: cleanroom white */
+    --sheet: #ffffff;       /* raised panels */
+    --ink: #16202e;         /* text and rules */
+    --ink-2: #4d5a6b;       /* secondary text */
+    --teal: #1f44a0;        /* links and the primary action: flight-suit blue */
+    --teal-ink: #ffffff;    /* text on the primary colour */
+    --redline: #c42b22;     /* work still changing: remove-before-flight red */
+    --foil: #c8902a;        /* Kapton gold, used sparingly */
+    --hull: #101a33;        /* type stamped on foil */
     --rule: color-mix(in oklch, var(--ink) 20%, transparent);
     --rule-2: color-mix(in oklch, var(--ink) 55%, transparent);
     --hover: color-mix(in oklch, var(--teal) 7%, var(--sheet));
@@ -88,24 +90,24 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme='light']) {
       color-scheme: dark;
-      --film: #0d1e20;
-      --sheet: #132a2d;
-      --ink: #dce9e7;
-      --ink-2: #93aba8;
-      --teal: #5fc7c2;
-      --teal-ink: #0d1e20;
-      --redline: #ff8a80;
+      --film: #0b1220;
+      --sheet: #131d31;
+      --ink: #e6ebf3;
+      --ink-2: #9aa7bb;
+      --teal: #e7b95a;
+      --teal-ink: #0b1220;
+      --redline: #ff7a6e;
     }
   }
   :root[data-theme='dark'] {
     color-scheme: dark;
-    --film: #0d1e20;
-    --sheet: #132a2d;
-    --ink: #dce9e7;
-    --ink-2: #93aba8;
-    --teal: #5fc7c2;
-    --teal-ink: #0d1e20;
-    --redline: #ff8a80;
+    --film: #0b1220;
+    --sheet: #131d31;
+    --ink: #e6ebf3;
+    --ink-2: #9aa7bb;
+    --teal: #e7b95a;
+    --teal-ink: #0b1220;
+    --redline: #ff7a6e;
   }
 
   @media (prefers-contrast: more) {

@@ -296,7 +296,7 @@
       s.className = 'stamp';
       s.textContent = 'Approved';
       s.setAttribute('aria-hidden', 'true');
-      eggLogo.closest('.tb').append(s);
+      (eggLogo.closest('.tb') || eggLogo.parentElement).append(s);
       toast('Drawing approved.');
     }
   });

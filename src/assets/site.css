@@ -645,3 +645,52 @@
     .page-head { padding-block: 0 1rem; }
   }
 }
+
+/* Ideas taken from Awwwards portfolios, redrawn for the drawing-sheet world:
+   a live CAD grid behind the hero (temrysh.com's living hero), photo peeks on
+   the work list (dejongm.com's hover previews), and headings that draw in
+   with sheet numbers (the small index labels on both). All of it is extra:
+   with no JS, reduced motion or print, the page is the same as before. */
+@layer pages {
+  .hero { position: relative; isolation: isolate; overflow: clip; }
+  .hero > .wrap { position: relative; z-index: 1; }
+  .cad { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; z-index: 0; pointer-events: none; }
+  .cad-readout {
+    position: absolute; z-index: 1; inset-block-end: var(--s-2); inset-inline-end: var(--gut);
+    font-size: var(--t-xs); font-stretch: var(--w-narrow); font-variant-numeric: tabular-nums;
+    color: var(--ink-2); letter-spacing: 0.04em; pointer-events: none; display: none;
+  }
+  .cad-readout b { color: var(--teal); font-weight: 600; margin-inline-end: var(--s-3); }
+  .cad-readout span { text-transform: uppercase; }
+  @media (hover: hover) and (pointer: fine) and (min-width: 901px) {
+    .js .cad-readout { display: block; }
+  }
+
+  .sheet-tag {
+    display: block; inline-size: fit-content; margin-block-end: var(--s-2);
+    font-size: var(--t-xs); font-stretch: var(--w-narrow); font-weight: 600; letter-spacing: 0.08em;
+    color: var(--ink-2); border: var(--line) solid var(--rule-2); padding: 1px var(--s-2);
+  }
+
+  .peek {
+    position: fixed; inset: 0 auto auto 0; z-index: 20; inline-size: 15rem; pointer-events: none;
+    border: var(--line-2) solid var(--ink); background: var(--sheet); opacity: 0;
+    box-shadow: 6px 6px 0 color-mix(in oklch, var(--ink) 18%, transparent);
+  }
+  .peek img { aspect-ratio: 4 / 3; object-fit: cover; inline-size: 100%; }
+  .peek.on { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .peek { transition: opacity var(--t-med) var(--ease); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .js [data-reveal] { clip-path: inset(0 0 100% 0); transform: translateY(0.4em); transition: clip-path var(--t-slow) var(--ease), transform var(--t-slow) var(--ease); }
+    .js [data-reveal].in { clip-path: inset(0 0 -0.2em 0); transform: none; }
+    .js .sheets tbody tr[data-cats] { opacity: 0; transform: translateY(8px); transition: opacity 420ms var(--ease), transform 420ms var(--ease); transition-delay: calc(var(--i, 0) * 45ms); }
+    .js .sheets tbody tr[data-cats].in { opacity: 1; transform: none; }
+  }
+  @media print {
+    .cad, .cad-readout, .peek { display: none !important; }
+    [data-reveal], .sheets tbody tr { clip-path: none !important; opacity: 1 !important; transform: none !important; }
+  }
+}

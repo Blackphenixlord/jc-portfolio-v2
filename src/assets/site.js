@@ -300,4 +300,123 @@
       toast('Drawing approved.');
     }
   });
+
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* Hero: a drafting grid with a CAD crosshair that follows the pointer and
+     reads out where it is, like the coordinates in the corner of a CAD app. */
+  const hero = $('.hero');
+  const cad = $('.cad', hero || document);
+  if (hero && cad && cad.getContext) {
+    const ctx = cad.getContext('2d');
+    const rx = $('[data-cad-x]'), ry = $('[data-cad-y]');
+    let w = 0, h = 0, dpr = 1, pt = null, drawn = 0, raf = 0, t0 = performance.now();
+    const css = (v) => getComputedStyle(root).getPropertyValue(v).trim();
+    const size = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = hero.clientWidth; h = hero.clientHeight;
+      cad.width = w * dpr; cad.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      queue();
+    };
+    const draw = (now) => {
+      raf = 0;
+      const ink = css('--ink'), teal = css('--teal');
+      ctx.clearRect(0, 0, w, h);
+      /* The grid draws itself in from the left once, then stays still. */
+      const p = calm.matches ? 1 : Math.min(1, (now - t0) / 900);
+      const reach = w * (1 - Math.pow(1 - p, 3));
+      ctx.lineWidth = 1;
+      for (let x = 0.5; x < reach; x += 24) {
+        ctx.strokeStyle = ink;
+        ctx.globalAlpha = (Math.round(x - 0.5) % 120 === 0) ? 0.09 : 0.035;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0.5; y < h; y += 24) {
+        ctx.globalAlpha = (Math.round(y - 0.5) % 120 === 0) ? 0.09 : 0.035;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(reach, y); ctx.stroke();
+      }
+      if (pt) {
+        ctx.globalAlpha = 0.5; ctx.strokeStyle = teal; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(0, pt.y + 0.5); ctx.lineTo(w, pt.y + 0.5);
+        ctx.moveTo(pt.x + 0.5, 0); ctx.lineTo(pt.x + 0.5, h); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineWidth = 1.5;
+        ctx.strokeRect(pt.x - 6, pt.y - 6, 12, 12);
+      }
+      ctx.globalAlpha = 1;
+      if (p < 1) queue();
+    };
+    function queue() { if (!raf) raf = requestAnimationFrame(draw); }
+    const fmt = (n) => String(Math.max(0, Math.round(n))).padStart(4, '0');
+    hero.addEventListener('pointermove', (e) => {
+      if (!fine.matches || e.pointerType !== 'mouse') return;
+      const r = hero.getBoundingClientRect();
+      pt = { x: Math.round(e.clientX - r.left), y: Math.round(e.clientY - r.top) };
+      if (rx) rx.textContent = fmt(pt.x);
+      if (ry) ry.textContent = fmt(pt.y);
+      queue();
+    });
+    hero.addEventListener('pointerleave', () => { pt = null; queue(); });
+    new ResizeObserver(size).observe(hero);
+    /* Repaint when the theme flips so the lines take the new ink. */
+    new MutationObserver(queue).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', queue);
+  }
+
+  /* Work list: a photo peeks out beside the pointer on rows that have one. */
+  const peekRows = $$('tr[data-peek]');
+  if (peekRows.length) {
+    const peek = document.createElement('figure');
+    peek.className = 'peek';
+    peek.setAttribute('aria-hidden', 'true');
+    const pimg = document.createElement('img');
+    pimg.alt = ''; pimg.decoding = 'async';
+    peek.append(pimg);
+    document.body.append(peek);
+    let tx = 0, ty = 0, x = 0, y = 0, loop = 0, live = false;
+    const step = () => {
+      const k = calm.matches ? 1 : 0.2;
+      x += (tx - x) * k; y += (ty - y) * k;
+      peek.style.transform = `translate(${x}px, ${y}px)`;
+      loop = live && (Math.abs(tx - x) > 0.5 || Math.abs(ty - y) > 0.5) ? requestAnimationFrame(step) : 0;
+    };
+    const place = (e) => {
+      const pw = peek.offsetWidth || 240, ph = peek.offsetHeight || 180;
+      tx = Math.min(e.clientX + 32, window.innerWidth - pw - 12);
+      ty = e.clientY - ph - 20 < 72 ? e.clientY + 28 : e.clientY - ph - 20;
+      if (!loop) loop = requestAnimationFrame(step);
+    };
+    peekRows.forEach((row) => {
+      const src = go(`/img/${row.dataset.peek}-480.webp`);
+      row.addEventListener('pointerenter', (e) => {
+        if (!fine.matches || e.pointerType !== 'mouse' || innerWidth < 900) return;
+        if (pimg.getAttribute('src') !== src) pimg.src = src;
+        live = true;
+        if (!peek.classList.contains('on')) {
+          const pw = 240, ph = 180;
+          x = tx = Math.min(e.clientX + 32, innerWidth - pw - 12);
+          y = ty = e.clientY - ph - 20 < 72 ? e.clientY + 28 : e.clientY - ph - 20;
+        }
+        peek.classList.add('on');
+        place(e);
+      });
+      row.addEventListener('pointermove', (e) => { if (live) place(e); });
+      row.addEventListener('pointerleave', () => { live = false; peek.classList.remove('on'); });
+    });
+    addEventListener('scroll', () => { live = false; peek.classList.remove('on'); }, { passive: true });
+  }
+
+  /* Headings and work rows draw in as they reach the viewport. */
+  const revealables = [...$$('[data-reveal]'), ...$$('.sheets tbody tr[data-cats]')];
+  $$('.sheets tbody tr[data-cats]').forEach((tr, i) => tr.style.setProperty('--i', String(i % 12)));
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    revealables.forEach((el) => io.observe(el));
+  } else {
+    revealables.forEach((el) => el.classList.add('in'));
+  }
+  addEventListener('beforeprint', () => revealables.forEach((el) => el.classList.add('in')));
 })();

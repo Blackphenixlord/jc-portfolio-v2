@@ -16,7 +16,7 @@
     {%- if not p.sheet and not shownDivider %}{% set shownDivider = true %}
     <tr class="divider" data-divider><td colspan="6">More work, no case study yet</td></tr>
     {%- endif %}
-    <tr{% if not p.sheet %} class="short"{% endif %} data-cats="{{ p.categories | join(' ') }}">
+    <tr{% if not p.sheet %} class="short"{% endif %} data-cats="{{ p.categories | join(' ') }}"{% if p.photos and p.photos.length %} data-peek="{{ p.photos[0].src }}"{% endif %}>
       <td class="no">{% if p.sheet %}{{ p.sheet }} / 5{% else %}<span class="sr-only">No case study</span>–{% endif %}</td>
       <td class="proj"><a href="/work/{{ p.slug }}/">{{ p.title }}</a>{% if p.sheet %}<p>{{ p.subtitle }}</p>{% endif %}</td>
       <td class="org">{{ p.org }}</td>

@@ -217,17 +217,22 @@ function start() {
     new Vector3(0, R + 0.5, 0), new Vector3(0, R + 6, 0), new Vector3(0.6, R + 14, -0.8), // ascent
     orbitPt(9, R + 21), orbitPt(18), orbitPt(30), orbitPt(42), orbitPt(54), orbitPt(66), // orbit
     orbitPt(80, R + 40), new Vector3(200, 250, -330), new Vector3(330, 310, -590), // coast
-    MOON.clone().add(toMoon.clone().multiplyScalar(MR + 14)), touch, // descent
+    MOON.clone().add(toMoon.clone().multiplyScalar(MR + 16)), MOON.clone().add(toMoon.clone().multiplyScalar(MR + 5)), touch, // descent
   ];
   const path = new CatmullRomCurve3(pts, false, 'centripetal', 0.5);
   /* Scroll progress to curve parameter: each flight phase gets its share of
      the scroll no matter how long that part of the path is in space. */
   const segs = pts.length - 1;
-  const knots = [[0, 0], [0.18, 3 / segs], [0.5, 8 / segs], [0.95, 11 / segs], [1, 1]];
+  const knots = [[0, 0], [0.18, 3 / segs], [0.5, 8 / segs], [0.84, 11 / segs], [1, 1]];
   const toU = (p) => {
     for (let i = 1; i < knots.length; i++) {
       const [p0, u0] = knots[i - 1], [p1, u1] = knots[i];
-      if (p <= p1) return u0 + ((p - p0) / (p1 - p0)) * (u1 - u0);
+      if (p <= p1) {
+        let t = (p - p0) / (p1 - p0);
+        /* The descent slows down all the way to touchdown. */
+        if (i === knots.length - 1) t = 1 - Math.pow(1 - t, 2.4);
+        return u0 + t * (u1 - u0);
+      }
     }
     return 1;
   };
@@ -258,13 +263,13 @@ function start() {
     [0.6, '> load vitals --model llama3.2:3b --offline'],
     [0.66, '  vitals.ask("cramping pain?") -> URGENT, contact ground'],
     [0.72, '  role: team lead, TETHER'],
-    [0.9, 'lunar descent. throttle 60%'],
+    [0.86, 'lunar descent. throttle 60%'],
     [0.985, 'touchdown. open_to_internships = true'],
   ];
   let logShown = -1;
   const renderLog = (p) => {
     if (!hud.log) return;
-    hud.log.classList.toggle('off', p < 0.1 || p > 0.95);
+    hud.log.classList.toggle('off', p < 0.1 || p > 0.9);
     let n = 0;
     while (n < LOG.length && LOG[n][0] <= p) n++;
     if (n === logShown) return;
@@ -273,7 +278,7 @@ function start() {
     hud.log.textContent = lines.join('\n');
   };
   const phases = [
-    [0.02, 'On the pad'], [0.18, 'Ascent'], [0.5, 'Low Earth orbit'], [0.86, 'Coast to the Moon'], [0.985, 'Lunar descent'], [1.01, 'Landed'],
+    [0.02, 'On the pad'], [0.18, 'Ascent'], [0.5, 'Low Earth orbit'], [0.84, 'Coast to the Moon'], [0.985, 'Lunar descent'], [1.01, 'Landed'],
   ];
   const fmtClock = (h) => {
     const s = Math.floor(h * 3600);
@@ -284,8 +289,8 @@ function start() {
     if (p < 0.02) { alt = 0; vel = 0; hours = 0; }
     else if (p < 0.18) { const k = (p - 0.02) / 0.16; alt = 400 * k * k; vel = 7.66 * k; hours = 0.15 * k; }
     else if (p < 0.5) { alt = 400; vel = 7.66; hours = 0.15 + ((p - 0.18) / 0.32) * 2.5; }
-    else if (p < 0.985) { const k = (p - 0.5) / 0.485; alt = 400 + (384400 - 1737 - 400) * Math.pow(k, 2.2); vel = 10.9 - 9.2 * Math.sqrt(k); hours = 2.65 + k * 73; }
-    else { const k = Math.min(1, (p - 0.985) / 0.015); alt = 384400 - 1737; vel = 1.7 * (1 - k); hours = 75.65 + k * 0.5; }
+    else if (p < 0.84) { const k = (p - 0.5) / 0.34; alt = 400 + (384400 - 1737 - 100 - 400) * Math.pow(k, 2.2); vel = 10.9 - 9.2 * Math.sqrt(k); hours = 2.65 + k * 72; }
+    else { const k = Math.min(1, (p - 0.84) / 0.145), e = 1 - Math.pow(1 - k, 2.4); alt = 384400 - 1737 - 100 * (1 - e); vel = 1.7 * (1 - e); hours = 74.65 + k * 1.2; }
     if (hud.alt) hud.alt.textContent = alt < 1000 ? `${alt.toFixed(0)} km` : `${Math.round(alt).toLocaleString('en-US')} km`;
     if (hud.vel) hud.vel.textContent = `${vel.toFixed(2)} km/s`;
     if (hud.met) hud.met.textContent = fmtClock(hours);
@@ -308,16 +313,16 @@ function start() {
       const k = MathUtils.smoothstep(p, 0.06, 0.32);
       return new Vector3(9, 4, 15).lerp(side.clone().multiplyScalar(16).add(radial.clone().multiplyScalar(11)).add(dir.clone().multiplyScalar(-16)), k);
     }
-    if (p < 0.94) {
+    if (p < 0.8) {
       const k = MathUtils.smoothstep(p, 0.5, 0.62);
       const orbit = side.clone().multiplyScalar(16).add(radial.clone().multiplyScalar(11)).add(dir.clone().multiplyScalar(-16));
       const chase = dir.clone().multiplyScalar(-22).add(radial.clone().multiplyScalar(7)).add(side.clone().multiplyScalar(6));
       return orbit.lerp(chase, k);
     }
     const n = pos.clone().sub(MOON).normalize();
-    const k = MathUtils.smoothstep(p, 0.94, 1);
+    const k = MathUtils.smoothstep(p, 0.8, 0.97);
     const chase = dir.clone().multiplyScalar(-22).add(radial.clone().multiplyScalar(7)).add(side.clone().multiplyScalar(6));
-    const above = n.clone().multiplyScalar(10).add(side.clone().multiplyScalar(14)).add(new Vector3().crossVectors(n, side).multiplyScalar(4));
+    const above = n.clone().multiplyScalar(6).add(side.clone().multiplyScalar(22)).add(new Vector3().crossVectors(n, side).multiplyScalar(5));
     return chase.lerp(above, k);
   };
 
@@ -351,7 +356,7 @@ function start() {
     rocket.position.copy(tmp);
     q.setFromUnitVectors(up, tan);
     if (p < 0.03) q.identity();
-    const landK = MathUtils.smoothstep(p, 0.955, 0.99);
+    const landK = MathUtils.smoothstep(p, 0.8, 0.93);
     if (landK > 0) {
       qLand.setFromUnitVectors(up, rocket.position.clone().sub(MOON).normalize());
       q.slerp(qLand, landK);
@@ -359,7 +364,7 @@ function start() {
     rocket.quaternion.copy(q);
 
     const coast = p > 0.2 && p < 0.52 ? 0.15 : 1;
-    const power = p < 0.015 ? 0.35 + 0.65 * (p / 0.015) : p > 0.985 ? 0 : coast;
+    const power = p < 0.015 ? 0.35 + 0.65 * (p / 0.015) : p > 0.985 ? 0 : p > 0.84 ? 0.6 * (1 - MathUtils.smoothstep(p, 0.96, 0.985)) + 0.05 : coast;
     flameMat.uniforms.power.value = power;
     flame.scale.set(1, 0.6 + power * (p < 0.2 ? 1.2 : 0.6), 1);
     /* Booster separation: they push out, tumble and fall behind. */
@@ -380,10 +385,22 @@ function start() {
     look.copy(rocket.position).add(tan.clone().multiplyScalar(p < 0.06 ? 0 : 3)).add(new Vector3(0, p < 0.06 ? 3 : 0, 0));
     if (w < 900) look.add(new Vector3(0, 5.5, 0).multiplyScalar(1 - MathUtils.smoothstep(p, 0.02, 0.12)));
     if (w >= 900) look.add(new Vector3(-4.2, 0, 2.5).multiplyScalar(1 - MathUtils.smoothstep(p, 0.02, 0.12)));
+    /* Roll the camera's sense of up from the Earth to the Moon slowly, mid-coast. */
+    camera.up.copy(rocket.position.clone().normalize().lerp(rocket.position.clone().sub(MOON).normalize(), MathUtils.smoothstep(p, 0.55, 0.85)).normalize());
+    /* At the Moon, frame the landing low: the horizon across the middle and,
+       on wide screens, the rocket to the right of the contact text. */
+    const settle = MathUtils.smoothstep(p, 0.84, 0.97);
+    if (settle > 0) {
+      const n = rocket.position.clone().sub(MOON).normalize();
+      look.add(n.multiplyScalar(2.2 * settle));
+      if (w >= 900) {
+        const right = new Vector3().subVectors(look, camPos).cross(camera.up).normalize();
+        look.add(right.multiplyScalar(-7 * settle));
+      }
+    }
     /* In orbit, aim a little toward the Earth so its limb fills the bottom of the frame. */
     const dip = MathUtils.smoothstep(p, 0.08, 0.25) * (1 - MathUtils.smoothstep(p, 0.5, 0.66));
     look.add(rocket.position.clone().normalize().multiplyScalar(-8 * dip));
-    camera.up.copy(p < 0.94 ? rocket.position.clone().normalize() : rocket.position.clone().sub(MOON).normalize());
     camera.lookAt(look);
 
     telemetry(p);

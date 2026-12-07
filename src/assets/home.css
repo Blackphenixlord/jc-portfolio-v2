@@ -53,7 +53,7 @@
   /* Chapters */
   .ch { position: relative; z-index: 1; min-block-size: 150svh; padding-block: 45svh 10svh; }
   .ch-pad { min-block-size: 115svh; padding-block: 18svh 0; }
-  .ch-land { min-block-size: 100svh; padding-block: 30svh 14svh; }
+  .ch-land { min-block-size: 170svh; padding-block: 85svh 14svh; }
 
   .where { font-size: var(--t-s); color: var(--sky); font-weight: 600; font-stretch: 110%; }
   .name {

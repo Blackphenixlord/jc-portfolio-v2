@@ -5,48 +5,124 @@ title: Joshua Collado, student developer in South Texas
 ogTitle: Joshua Collado
 description: Dual enrollment student at UTRGV from South Texas. NASA HUNCH Houston finalist, only student selected to visit Los Alamos, team lead on VITALS.
 ogImage: home
-heroImage: nasa
-heroSizes: "(max-width: 900px) 100vw, 40vw"
 ---
-{%- from "partials/macros.njk" import sheetList, status %}
-<section class="hero" aria-labelledby="hero-h">
-  <div class="wrap hero-grid">
-    <div class="hero-text">
-      <h1 id="hero-h"><span>Joshua</span> <span>Collado</span></h1>
-      <p class="intro">I’m a dual enrollment student at UTRGV from South Texas. I build software for real users: NASA HUNCH, a Los Alamos-partnered VR project, a city website, and a classroom app a principal approved.</p>
+{%- from "partials/macros.njk" import status %}
+{%- set ics = projects | bySlug('inventory-chain-system') %}
+{%- set vr = projects | bySlug('vr-training-experience') %}
+{%- set city = projects | bySlug('progresso-civic-platform') %}
+{%- set hp = projects | bySlug('hallpass') %}
+{%- set vt = projects | bySlug('vitals') %}
+<div class="flight">
+  <div class="stage" aria-hidden="true">
+    <canvas class="sky"></canvas>
+    <div class="hud">
+      <p class="hud-phase" data-phase>On the pad</p>
+      <dl>
+        <div><dt>Altitude</dt><dd data-alt>0 km</dd></div>
+        <div><dt>Speed</dt><dd data-vel>0.00 km/s</dd></div>
+        <div><dt>Mission clock</dt><dd data-met>T+ 00:00:00</dd></div>
+      </dl>
+      <div class="hud-track"><span data-progress></span></div>
+    </div>
+  </div>
+
+  <section class="ch ch-pad" aria-labelledby="hero-h">
+    <div class="wrap">
+      <p class="where">Brownsville, Texas</p>
+      <h1 id="hero-h" class="name"><span>Joshua</span> <span>Collado</span></h1>
+      <p class="intro">I’m a dual enrollment student at UTRGV, and I build software for real users. Scroll to launch: the flight goes past everything I’ve built and lands on the Moon.</p>
       <div class="actions">
-        <a class="btn btn-primary" href="/work/">See the work</a>
+        <a class="btn btn-primary" href="/work/">Skip to the work</a>
         <a class="btn btn-quiet" href="/resume/">Read my résumé</a>
       </div>
+      <p class="cue" aria-hidden="true">Scroll to launch</p>
     </div>
+  </section>
 
-    <figure class="hero-photo">
-      {% pic "nasa", "Joshua, right, with his NASA HUNCH teammate and a NASA representative in a blue flight suit, standing under a rocket on display in Houston", "(max-width: 900px) 100vw, 40vw", { eager: true } %}
-      <figcaption>NASA HUNCH Houston finals</figcaption>
-    </figure>
+  <section class="ch" aria-labelledby="c-ics">
+    <div class="wrap">
+      <article class="log">
+        <h2 id="c-ics"><a href="/work/{{ ics.slug }}/">{{ ics.title }}</a></h2>
+        <p class="log-meta">{{ ics.org }}, {{ ics.years }} · {{ status(ics) }}</p>
+        <p>{{ ics.summary }}</p>
+        <figure>{% pic "nasa2", ics.photos[0].alt, "(max-width: 700px) 90vw, 30rem" %}<figcaption>Houston finals</figcaption></figure>
+        <a class="log-link" href="/work/{{ ics.slug }}/">Read the case study</a>
+      </article>
+    </div>
+  </section>
 
-    <dl class="tb" aria-label="Highlights">
-      <div><dt>NASA HUNCH</dt><dd class="v">Houston finals</dd><dd class="sub">Inventory Chain System, 2025–26</dd></div>
-      <div><dt>Los Alamos National Laboratory</dt><dd class="v">Only student selected to visit</dd><dd class="sub">VR Training Experience, 2025–26</dd></div>
-      <div><dt>Now building</dt><dd class="v">VITALS, as team lead</dd><dd class="sub">NASA HUNCH 2026–27</dd></div>
-      <div><dt>Available</dt><dd class="v">Open to internships</dd><dd class="sub"><a href="/contact/">Get in touch</a></dd></div>
-      <div data-egg-logo><dt>Drawn by</dt><dd class="v drawn">{% include "partials/logo.njk" %}J. Collado</dd></div>
-    </dl>
-  </div>
-</section>
+  <section class="ch" aria-labelledby="c-vr">
+    <div class="wrap">
+      <article class="log log-r">
+        <h2 id="c-vr"><a href="/work/{{ vr.slug }}/">{{ vr.title }}</a></h2>
+        <p class="log-meta">{{ vr.org }}, {{ vr.years }} · {{ status(vr) }}</p>
+        <p>{{ vr.summary }} I was the only student selected to visit Los Alamos.</p>
+        <figure>{% pic "lanl3", vr.photos[1].alt, "(max-width: 700px) 90vw, 30rem" %}<figcaption>Bradbury Science Museum, Los Alamos</figcaption></figure>
+        <a class="log-link" href="/work/{{ vr.slug }}/">Read the case study</a>
+      </article>
+    </div>
+  </section>
 
-<section class="section" aria-labelledby="work-h">
+  <section class="ch" aria-labelledby="c-ground">
+    <div class="wrap">
+      <article class="log">
+        <h2 id="c-ground">Built for people on the ground</h2>
+        <ul class="log-pair" role="list">
+          <li>
+            <h3><a href="/work/{{ city.slug }}/">{{ city.title }}</a></h3>
+            <p class="log-meta">{{ city.org }}, {{ city.years }} · {{ status(city) }}</p>
+            <p>{{ city.summary }}</p>
+          </li>
+          <li>
+            <h3><a href="/work/{{ hp.slug }}/">{{ hp.title }}</a></h3>
+            <p class="log-meta">{{ hp.org }}, {{ hp.years }} · {{ status(hp) }}</p>
+            <p>{{ hp.summary }}</p>
+          </li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="ch" aria-labelledby="c-vt">
+    <div class="wrap">
+      <article class="log log-r">
+        <h2 id="c-vt"><a href="/work/{{ vt.slug }}/">{{ vt.title }}</a></h2>
+        <p class="log-meta">{{ vt.org }}, {{ vt.years }} · {{ status(vt) }}</p>
+        <p>{{ vt.summary }} I lead Team TETHER, and it’s built for the crews this flight is heading toward.</p>
+        <figure>{% pic "vitals-astronaut-answer", vt.photos[0].alt, "(max-width: 700px) 90vw, 30rem" %}<figcaption>The astronaut screen</figcaption></figure>
+        <a class="log-link" href="/work/{{ vt.slug }}/">Read the case study</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="ch ch-land" aria-labelledby="reach-h">
+    <div class="wrap">
+      <p class="where">Touchdown</p>
+      <h2 id="reach-h" class="land-h">Open to internships</h2>
+      <p class="intro">Email is the fastest way to reach me. I usually reply within 24 to 48 hours.</p>
+      <p class="email"><a href="mailto:{{ site.email }}">{{ site.email }}</a></p>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" data-copy="{{ site.email }}">Copy email address</button>
+        <a class="btn btn-quiet" href="{{ site.github }}">GitHub</a>
+        <a class="btn btn-quiet" href="{{ site.linkedin }}">LinkedIn</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="section after" aria-labelledby="more-h">
   <div class="wrap">
-    <div class="head">
-      <h2 id="work-h">Work</h2>
-      <p>What I built, who it was for, and what came of it. The first five have full case studies.</p>
-    </div>
-    {{ sheetList(projects, 'Projects by Joshua Collado', site) }}
+    <h2 id="more-h">Also on the bench</h2>
+    <ul class="bench" role="list">
+      {%- for p in projects %}{% if not p.sheet %}
+      <li><a href="/work/{{ p.slug }}/">{{ p.title }}</a><span>{{ p.org }}, {{ p.years }}</span>{{ status(p) }}</li>
+      {%- endif %}{% endfor %}
+    </ul>
     <p class="mt-5"><a href="/work/">All work, with filters by discipline</a></p>
   </div>
 </section>
 
-<section class="section" aria-labelledby="about-h">
+<section class="section after" aria-labelledby="about-h">
   <div class="wrap split">
     <div class="stack">
       <h2 id="about-h">About</h2>
@@ -61,19 +137,7 @@ heroSizes: "(max-width: 900px) 100vw, 40vw"
         <li><a href="/experience/{{ e.slug }}/">{{ e.name }}</a><p class="yrs">{{ e.years }}</p><p>{{ e.role }}</p></li>
         {%- endfor %}
       </ul>
-    </div>
-  </div>
-</section>
-
-<section class="section" aria-labelledby="reach-h">
-  <div class="wrap reach">
-    <h2 id="reach-h">Open to internships</h2>
-    <p class="muted">Email is the fastest way to reach me. I usually reply within 24 to 48 hours.</p>
-    <p class="email"><a href="mailto:{{ site.email }}">{{ site.email }}</a></p>
-    <div class="actions">
-      <button class="btn btn-quiet" type="button" data-copy="{{ site.email }}">Copy email address</button>
-      <a class="btn btn-quiet" href="{{ site.github }}">GitHub</a>
-      <a class="btn btn-quiet" href="{{ site.linkedin }}">LinkedIn</a>
+      <p class="maker" data-egg-logo>{% include "partials/logo.njk" %}Built by J. Collado</p>
     </div>
   </div>
 </section>

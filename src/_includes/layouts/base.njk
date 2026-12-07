@@ -33,6 +33,10 @@
 <link rel="home" href="/">
 <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
+{%- if navKey == 'home' %}
+<link rel="stylesheet" href="/assets/home.css">
+<link rel="modulepreload" href="/assets/mission.js">
+{%- endif %}
 <script>
   (function () {
     var d = document.documentElement;
@@ -47,7 +51,7 @@
 {%- if heroImage %}{% preloadPic heroImage, heroSizes %}{% endif %}
 <script type="application/ld+json">{{ jsonld | default(defaultLd) | jsonld | safe }}</script>
 </head>
-<body data-contact="{{ site.email }}">
+<body data-contact="{{ site.email }}"{% if navKey == 'home' %} class="page-home"{% endif %}>
 <a class="skip" href="#main">Skip to main content</a>
 <header class="masthead">
   <div class="wrap">
@@ -120,5 +124,8 @@
 <div class="toast" role="status" aria-live="polite"></div>
 <script type="application/json" id="cmdk-data">{{ searchIndex | jsonld | safe }}</script>
 <script src="/assets/site.js" defer></script>
+{%- if navKey == 'home' %}
+<script type="module" src="/assets/mission.js"></script>
+{%- endif %}
 </body>
 </html>

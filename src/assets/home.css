@@ -1,0 +1,150 @@
+/* Home page: the flight. A fixed 3D stage (src/assets/mission.js) sits behind
+   tall chapters; each chapter's log card scrolls over it. The page is always
+   night here, whatever the theme setting, because it's space. */
+@layer pages {
+  .page-home {
+    color-scheme: dark;
+    --film: #02040a;
+    --sheet: #0c1220;
+    --ink: #e8edf5;
+    --ink-2: #a3aec0;
+    --teal: #ffb347;          /* engine flame */
+    --teal-ink: #1a0f00;
+    --redline: #ff7a6e;
+    --sky: #7fb2ff;           /* the blue rim of the atmosphere */
+    --rule: rgb(232 237 245 / 0.14);
+    --rule-2: rgb(232 237 245 / 0.4);
+    --hover: rgb(255 255 255 / 0.04);
+    background: var(--film); color: var(--ink);
+  }
+  html:has(.page-home) { background: #02040a; }
+  .page-home .masthead { background: rgb(2 4 10 / 0.55); border-color: rgb(255 255 255 / 0.08); }
+
+  .flight { position: relative; }
+  .stage {
+    position: sticky; inset-block-start: 0; block-size: 100svh; margin-block-end: -100svh;
+    z-index: 0; overflow: hidden;
+    background:
+      radial-gradient(1px 1px at 12% 22%, #fff8 50%, transparent 51%),
+      radial-gradient(1px 1px at 72% 12%, #fff9 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 42% 68%, #fffa 50%, transparent 51%),
+      radial-gradient(1px 1px at 88% 54%, #fff7 50%, transparent 51%),
+      radial-gradient(140% 60% at 50% 120%, #1b3a7a 0%, #0a1430 40%, #02040a 70%);
+  }
+  .sky { display: block; inline-size: 100%; block-size: 100%; }
+
+  /* Telemetry, top right, under the header */
+  .hud {
+    position: absolute; inset-block-start: 5.25rem; inset-inline-end: var(--gut);
+    display: none; text-align: end; font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 8px #000;
+  }
+  .has-sky .hud { display: block; }
+  .hud-phase { font-size: var(--t-s); font-weight: 700; color: var(--teal); font-stretch: 110%; }
+  .hud dl { display: grid; gap: 2px; margin-block-start: var(--s-2); }
+  .hud dl div { display: flex; gap: var(--s-3); justify-content: flex-end; align-items: baseline; }
+  .hud dt { font-size: var(--t-xs); color: var(--ink-2); font-stretch: var(--w-narrow); }
+  .hud dd { font-size: var(--t-b); font-weight: 650; font-stretch: var(--w-narrow); min-inline-size: 7.5ch; }
+  .hud-track {
+    position: fixed; inset-inline: 0; inset-block-end: 0; block-size: 3px; background: rgb(255 255 255 / 0.08);
+  }
+  .hud-track span { display: block; block-size: 100%; background: var(--teal); transform-origin: left; transform: scaleX(0); }
+
+  /* Chapters */
+  .ch { position: relative; z-index: 1; min-block-size: 150svh; padding-block: 45svh 10svh; }
+  .ch-pad { min-block-size: 115svh; padding-block: 18svh 0; }
+  .ch-land { min-block-size: 100svh; padding-block: 30svh 14svh; }
+
+  .where { font-size: var(--t-s); color: var(--sky); font-weight: 600; font-stretch: 110%; }
+  .name {
+    font-size: clamp(3.4rem, 0.4rem + 12.5vw, 13.5rem); font-stretch: 125%; font-weight: 800;
+    line-height: 0.8; letter-spacing: -0.045em; margin-block: var(--s-3) var(--s-5);
+    text-shadow: 0 4px 40px rgb(0 0 0 / 0.6);
+  }
+  .name span { display: block; }
+  .ch-pad .intro, .ch-land .intro {
+    font-size: var(--t-m); line-height: 1.45; max-inline-size: 33ch; color: var(--ink);
+    text-shadow: 0 1px 12px #000;
+  }
+  .ch-pad .actions, .ch-land .actions { margin-block-start: var(--s-5); }
+  .cue { margin-block-start: var(--s-7); font-size: var(--t-s); color: var(--ink-2); display: flex; align-items: center; gap: var(--s-3); }
+  .cue::before { content: ''; inline-size: 1px; block-size: 3rem; background: linear-gradient(var(--teal), transparent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .cue::before { animation: cue 1.8s var(--ease) infinite; transform-origin: top; }
+    @keyframes cue { 0% { transform: scaleY(0); } 60% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+  }
+  .ch-pad .btn-quiet, .ch-land .btn-quiet { background: rgb(2 4 10 / 0.6); border-color: rgb(255 255 255 / 0.5); }
+  @media (max-width: 700px) {
+    .ch.ch-pad { padding-block-start: 3svh; }
+    .ch-pad .wrap { padding-block-end: 2rem; }
+    .ch-pad .intro { font-size: var(--t-b); }
+    .cue { display: none; }
+  }
+
+  /* Log cards: what happened at this point in the flight */
+  .log {
+    max-inline-size: 31rem; padding: var(--s-6);
+    background: rgb(4 8 18 / 0.8); border: 1px solid rgb(255 255 255 / 0.12); border-radius: 4px;
+    display: grid; gap: var(--s-3);
+  }
+  @supports (backdrop-filter: blur(1px)) { .log { backdrop-filter: blur(8px); background: rgb(4 8 18 / 0.66); } }
+  .log-r { margin-inline-start: auto; }
+  .log-phase { font-size: var(--t-s); font-weight: 700; color: var(--teal); font-stretch: 110%; }
+  .log h2 { font-size: clamp(2rem, 1.2rem + 2.6vw, 3.2rem); font-stretch: 120%; font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; }
+  .log h3 { font-size: var(--t-l); font-stretch: 115%; font-weight: 750; }
+  .log h2 a, .log h3 a { color: var(--ink); text-decoration: none; }
+  .log h2 a:hover, .log h3 a:hover { color: var(--teal); }
+  .log-meta { font-size: var(--t-s); color: var(--ink-2); }
+  .log p:not(.log-phase):not(.log-meta) { color: var(--ink); }
+  .log figure { margin-block-start: var(--s-2); }
+  .log figure img { aspect-ratio: 16 / 10; object-fit: cover; inline-size: 100%; border-radius: 3px; }
+  .log figcaption { font-size: var(--t-xs); color: var(--ink-2); margin-block-start: var(--s-1); }
+  .log-link { color: var(--teal); font-weight: 650; justify-self: start; }
+  .log-pair { display: grid; gap: var(--s-5); }
+  .log-pair li { display: grid; gap: var(--s-2); padding-block-start: var(--s-4); border-block-start: 1px solid var(--rule); }
+  .log .status[data-kind='progress'] { --c: var(--redline); }
+
+  .land-h { font-size: clamp(2.6rem, 0.8rem + 7vw, 8rem); font-stretch: 125%; font-weight: 800; line-height: 0.85; letter-spacing: -0.04em; margin-block: var(--s-3) var(--s-5); text-shadow: 0 4px 40px #000; }
+  .ch-land .email { margin-block-start: var(--s-5); }
+  .ch-land .email a {
+    font-size: clamp(1.05rem, 0.4rem + 3.4vw, 3.6rem); font-weight: 750; font-stretch: 110%; letter-spacing: -0.02em;
+    color: var(--ink); text-decoration-color: var(--teal); text-decoration-thickness: 3px; text-underline-offset: 0.14em; overflow-wrap: anywhere;
+    text-shadow: 0 2px 20px #000;
+  }
+
+  /* After the landing: the rest of the work and the about, on plain night */
+  .after { position: relative; z-index: 1; background: var(--film); }
+  .after h2 { font-size: var(--t-xl); font-stretch: 120%; margin-block-end: var(--s-5); }
+  .bench { border-block-start: 2px solid var(--ink); }
+  .bench li {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s-2) var(--s-5); align-items: baseline;
+    padding-block: var(--s-4); border-block-end: 1px solid var(--rule); position: relative;
+  }
+  .bench a { color: var(--ink); text-decoration: none; font-weight: 700; font-size: var(--t-m); font-stretch: 110%; }
+  .bench a::after { content: ''; position: absolute; inset: 0; }
+  .bench li:hover a { color: var(--teal); }
+  .bench span { color: var(--ink-2); font-size: var(--t-s); }
+  .maker { display: flex; align-items: center; gap: var(--s-2); margin-block-start: var(--s-6); font-size: var(--t-xs); color: var(--ink-2); position: relative; inline-size: fit-content; cursor: default; }
+  .maker svg { inline-size: 30px; block-size: 24px; }
+
+  @media (max-width: 700px) {
+    .hud { inset-block-start: auto; inset-block-end: 5.25rem; }
+    .hud-phase { font-size: var(--t-xs); }
+    .hud dl div:nth-child(3) { display: none; }
+    .log { padding: var(--s-5); }
+    .ch { padding-block-start: 55svh; }
+    .bench li { grid-template-columns: 1fr auto; }
+    .bench span { grid-column: 1; grid-row: 2; }
+  }
+
+  /* Without the 3D stage (no WebGL, or reduced motion handled in script),
+     chapters don't need the long runway. */
+  :is(.no-sky, html:not(.js)) .ch { min-block-size: 0; padding-block: var(--s-8); }
+  :is(.no-sky, html:not(.js)) .ch-pad { padding-block: var(--s-9); }
+
+  @media print {
+    .stage { display: none; }
+    .ch { min-block-size: 0; padding-block: var(--s-6); }
+    .page-home { --film: #fff; --ink: #000; --ink-2: #333; }
+  }
+}

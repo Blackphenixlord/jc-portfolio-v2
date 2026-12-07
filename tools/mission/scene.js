@@ -1,0 +1,338 @@
+/* Home page flight: a rocket leaves a pad in South Texas, climbs into orbit,
+   coasts past each project, and lands on the Moon at the contact section.
+   Scroll is the throttle. Bundled by tools/build-mission.mjs into
+   src/assets/mission.js. Everything here is decoration: the page's text and
+   links are plain HTML and work without it. */
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, Color, Vector3, Quaternion, Group,
+  SphereGeometry, CylinderGeometry, ConeGeometry, BoxGeometry, LatheGeometry, Vector2,
+  BufferGeometry, Float32BufferAttribute, Points, PointsMaterial, Mesh,
+  ShaderMaterial, MeshStandardMaterial, MeshBasicMaterial, DirectionalLight, AmbientLight,
+  AdditiveBlending, BackSide, CatmullRomCurve3, MathUtils, SRGBColorSpace,
+} from 'three';
+
+const canvas = document.querySelector('.sky');
+const flight = document.querySelector('.flight');
+if (canvas && flight) start();
+
+function start() {
+  let renderer;
+  try {
+    renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  } catch {
+    document.documentElement.classList.add('no-sky');
+    return;
+  }
+  document.documentElement.classList.add('has-sky');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.setClearColor(0x02040a, 1);
+
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(50, 1, 0.1, 5000);
+  const SUN = new Vector3(0.1, 0.8, 0.55).normalize();
+
+  scene.add(new AmbientLight(0x404a66, 0.5));
+  const sun = new DirectionalLight(0xfff4e0, 2.4);
+  sun.position.copy(SUN).multiplyScalar(500);
+  scene.add(sun);
+
+  /* Stars */
+  {
+    const n = 5000, pos = [], col = [];
+    for (let i = 0; i < n; i++) {
+      const v = new Vector3().randomDirection().multiplyScalar(1800 + Math.random() * 800);
+      pos.push(v.x, v.y, v.z);
+      const t = Math.random();
+      const c = new Color().setHSL(t < 0.15 ? 0.08 : t < 0.3 ? 0.6 : 0, t < 0.3 ? 0.6 : 0, 0.75 + Math.random() * 0.25);
+      col.push(c.r, c.g, c.b);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new Float32BufferAttribute(col, 3));
+    scene.add(new Points(g, new PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.9 })));
+  }
+
+  const NOISE = `
+    float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+    float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+      return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+                 mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+    float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*vn(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s;}
+  `;
+
+  /* Earth: procedural land, ocean, clouds and night side, with a thin blue rim. */
+  const R = 100;
+  const earthMat = new ShaderMaterial({
+    uniforms: { sun: { value: SUN }, t: { value: 0 } },
+    vertexShader: `varying vec3 vN; varying vec3 vP; varying vec3 vW;
+      void main(){ vN=normalize(mat3(modelMatrix)*normal); vP=position; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz;
+      gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform vec3 sun; uniform float t; varying vec3 vN; varying vec3 vP; varying vec3 vW; ${NOISE}
+      void main(){
+        vec3 p=normalize(vP);
+        float land=fbm(p*2.2+vec3(3.,1.,7.));
+        float lat=abs(p.y);
+        vec3 ocean=mix(vec3(.01,.07,.22),vec3(.03,.18,.40),fbm(p*9.));
+        vec3 green=mix(vec3(.10,.22,.07),vec3(.35,.30,.17),smoothstep(.5,.75,fbm(p*6.+2.)));
+        vec3 ice=vec3(.85,.9,.95);
+        float isLand=smoothstep(.52,.54,land);
+        vec3 c=mix(ocean,green,isLand);
+        c=mix(c,ice,smoothstep(.82,.9,lat));
+        float cl=smoothstep(.6,.85,fbm(p*7.+vec3(t*.01,0.,0.)));
+        c=mix(c,vec3(.92),cl*.45);
+        float d=dot(vN,sun);
+        float day=smoothstep(-.15,.25,d);
+        vec3 night=vec3(1.,.72,.35)*isLand*(1.-cl)*smoothstep(.6,.75,fbm(p*40.))*.9;
+        vec3 col=c*(.06+1.1*max(d,0.))*day+night*(1.-day);
+        vec3 V=normalize(cameraPosition-vW);
+        float rim=pow(1.-max(dot(vN,V),0.),3.);
+        col+=vec3(.3,.55,1.)*rim*(.25+.9*day);
+        float spec=pow(max(dot(reflect(-sun,vN),V),0.),60.)*(1.-isLand)*(1.-cl);
+        col+=vec3(1.,.9,.7)*spec*.35;
+        gl_FragColor=vec4(col,1.);
+      }`,
+  });
+  const earth = new Mesh(new SphereGeometry(R, 128, 96), earthMat);
+  scene.add(earth);
+  const atmo = new Mesh(
+    new SphereGeometry(R * 1.035, 96, 64),
+    new ShaderMaterial({
+      uniforms: { sun: { value: SUN } },
+      vertexShader: `varying vec3 vN; varying vec3 vW; void main(){ vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: `uniform vec3 sun; varying vec3 vN; varying vec3 vW; void main(){
+        vec3 V=normalize(cameraPosition-vW); float f=pow(1.-abs(dot(vN,V)),2.5);
+        float lit=smoothstep(-.3,.4,dot(vN,sun));
+        gl_FragColor=vec4(vec3(.35,.6,1.)*f*1.1*lit,f*lit*.8); }`,
+      side: BackSide, transparent: true, blending: AdditiveBlending, depthWrite: false,
+    })
+  );
+  scene.add(atmo);
+
+  /* Moon */
+  const MOON = new Vector3(420, 360, -760), MR = 30;
+  const moon = new Mesh(
+    new SphereGeometry(MR, 128, 96),
+    new ShaderMaterial({
+      uniforms: { sun: { value: SUN } },
+      vertexShader: `varying vec3 vN; varying vec3 vP; void main(){ vN=normalize(mat3(modelMatrix)*normal); vP=position; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }`,
+      fragmentShader: `uniform vec3 sun; varying vec3 vN; varying vec3 vP; ${NOISE}
+        void main(){ vec3 p=normalize(vP);
+          float m=fbm(p*3.);
+          float cr=0.; vec3 q=p*9.; for(int i=0;i<3;i++){ cr+=smoothstep(.12,.0,abs(vn(q)-.5))*.25; q*=2.1; }
+          vec3 c=mix(vec3(.32,.31,.30),vec3(.62,.61,.58),smoothstep(.35,.7,m));
+          c-=cr*.07; c=mix(c,c*.72,smoothstep(.45,.6,fbm(p*1.6+4.)));
+          float d=max(dot(vN,sun),0.);
+          gl_FragColor=vec4(c*(.1+1.35*d),1.); }`,
+    })
+  );
+  moon.position.copy(MOON);
+  scene.add(moon);
+
+  /* Pad: a small concrete deck and a service tower, on top of the Earth. */
+  const pad = new Group();
+  const steel = new MeshStandardMaterial({ color: 0x9aa0a8, metalness: 0.3, roughness: 0.6 });
+  const deck = new Mesh(new CylinderGeometry(3.2, 3.6, 0.5, 40), new MeshStandardMaterial({ color: 0x5a5c60, roughness: 0.95 }));
+  deck.position.y = 0.25;
+  pad.add(deck);
+  const tower = new Mesh(new BoxGeometry(0.9, 7.2, 0.9), steel);
+  tower.position.set(-2.1, 3.6, 0);
+  pad.add(tower);
+  for (let y = 1.2; y < 7; y += 1.4) {
+    const arm = new Mesh(new BoxGeometry(1.4, 0.12, 0.3), steel);
+    arm.position.set(-1.4, y, 0);
+    pad.add(arm);
+  }
+  pad.position.set(0, R, 0);
+  scene.add(pad);
+
+  /* Rocket: steel body, black interstage, fins, and an engine flame. */
+  const rocket = new Group();
+  const body = new Group();
+  const hullMat = new MeshStandardMaterial({ color: 0xe9edf2, metalness: 0.25, roughness: 0.35, emissive: 0x1a1f28 });
+  const profile = [
+    [0, 0], [0.55, 0], [0.6, 0.15], [0.6, 4.2], [0.58, 4.7], [0.5, 5.2], [0.36, 5.7], [0.18, 6.05], [0, 6.2],
+  ].map(([x, y]) => new Vector2(x, y));
+  body.add(new Mesh(new LatheGeometry(profile, 48), hullMat));
+  const band = new Mesh(new CylinderGeometry(0.61, 0.61, 0.35, 48), new MeshStandardMaterial({ color: 0x15181d, roughness: 0.6 }));
+  band.position.y = 3.1;
+  body.add(band);
+  for (let i = 0; i < 4; i++) {
+    const fin = new Mesh(new BoxGeometry(0.06, 1.1, 0.7), new MeshStandardMaterial({ color: 0x15181d, roughness: 0.6 }));
+    const a = (i / 4) * Math.PI * 2;
+    fin.position.set(Math.cos(a) * 0.75, 0.6, Math.sin(a) * 0.75);
+    fin.rotation.y = -a;
+    body.add(fin);
+  }
+  const bell = new Mesh(new CylinderGeometry(0.28, 0.42, 0.45, 32, 1, true), new MeshStandardMaterial({ color: 0x3a3d42, metalness: 0.8, roughness: 0.35 }));
+  bell.position.y = -0.2;
+  body.add(bell);
+  const flameMat = new ShaderMaterial({
+    uniforms: { t: { value: 0 }, power: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float t; uniform float power; varying vec2 vUv;
+      float h(float x){return fract(sin(x*91.7)*4375.5);}
+      void main(){ float y=vUv.y; float flick=.85+.15*h(floor(t*30.)+vUv.x*3.);
+        float core=smoothstep(0.,.9,y);
+        vec3 c=mix(vec3(1.,.35,.05),vec3(1.,.95,.75),core);
+        float a=pow(core,1.4)*flick*power;
+        gl_FragColor=vec4(c*a*1.8,a); }`,
+    transparent: true, blending: AdditiveBlending, depthWrite: false,
+  });
+  const flame = new Mesh(new ConeGeometry(0.4, 4, 24, 1, true), flameMat);
+  flame.rotation.x = Math.PI;
+  flame.position.y = -2.4;
+  body.add(flame);
+  rocket.add(body);
+  scene.add(rocket);
+
+  /* Path: pad, ascent arc, low orbit coast, trans-lunar coast, touchdown. */
+  const toMoon = new Vector3(330, 310, -590).sub(MOON).normalize();
+  const touch = MOON.clone().add(toMoon.clone().multiplyScalar(MR + 0.2));
+  const arcAxis = new Vector3(1, 0, -1.4).normalize();
+  const orbitPt = (deg, r = R + 24) => {
+    const t = MathUtils.degToRad(deg);
+    return arcAxis.clone().multiplyScalar(Math.sin(t) * r).add(new Vector3(0, Math.cos(t) * r, 0));
+  };
+  const pts = [
+    new Vector3(0, R + 0.5, 0), new Vector3(0, R + 6, 0), new Vector3(0.6, R + 14, -0.8), // ascent
+    orbitPt(9, R + 21), orbitPt(18), orbitPt(30), orbitPt(42), orbitPt(54), orbitPt(66), // orbit
+    orbitPt(80, R + 40), new Vector3(200, 250, -330), new Vector3(330, 310, -590), // coast
+    MOON.clone().add(toMoon.clone().multiplyScalar(MR + 14)), touch, // descent
+  ];
+  const path = new CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+  /* Scroll progress to curve parameter: each flight phase gets its share of
+     the scroll no matter how long that part of the path is in space. */
+  const segs = pts.length - 1;
+  const knots = [[0, 0], [0.18, 3 / segs], [0.5, 8 / segs], [0.95, 11 / segs], [1, 1]];
+  const toU = (p) => {
+    for (let i = 1; i < knots.length; i++) {
+      const [p0, u0] = knots[i - 1], [p1, u1] = knots[i];
+      if (p <= p1) return u0 + ((p - p0) / (p1 - p0)) * (u1 - u0);
+    }
+    return 1;
+  };
+
+  /* Telemetry: altitude, speed, mission clock and phase, keyed to progress. */
+  const hud = {
+    alt: document.querySelector('[data-alt]'), vel: document.querySelector('[data-vel]'),
+    met: document.querySelector('[data-met]'), phase: document.querySelector('[data-phase]'),
+    bar: document.querySelector('[data-progress]'),
+  };
+  const phases = [
+    [0.02, 'On the pad'], [0.18, 'Ascent'], [0.5, 'Low Earth orbit'], [0.86, 'Coast to the Moon'], [0.985, 'Lunar descent'], [1.01, 'Landed'],
+  ];
+  const fmtClock = (h) => {
+    const s = Math.floor(h * 3600);
+    return `T+ ${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  };
+  const telemetry = (p) => {
+    let alt, vel, hours;
+    if (p < 0.02) { alt = 0; vel = 0; hours = 0; }
+    else if (p < 0.18) { const k = (p - 0.02) / 0.16; alt = 400 * k * k; vel = 7.66 * k; hours = 0.15 * k; }
+    else if (p < 0.5) { alt = 400; vel = 7.66; hours = 0.15 + ((p - 0.18) / 0.32) * 2.5; }
+    else if (p < 0.985) { const k = (p - 0.5) / 0.485; alt = 400 + (384400 - 1737 - 400) * Math.pow(k, 2.2); vel = 10.9 - 9.2 * Math.sqrt(k); hours = 2.65 + k * 73; }
+    else { const k = Math.min(1, (p - 0.985) / 0.015); alt = 384400 - 1737; vel = 1.7 * (1 - k); hours = 75.65 + k * 0.5; }
+    if (hud.alt) hud.alt.textContent = alt < 1000 ? `${alt.toFixed(0)} km` : `${Math.round(alt).toLocaleString('en-US')} km`;
+    if (hud.vel) hud.vel.textContent = `${vel.toFixed(2)} km/s`;
+    if (hud.met) hud.met.textContent = fmtClock(hours);
+    if (hud.phase) hud.phase.textContent = phases.find(([q]) => p < q)[1];
+    if (hud.bar) hud.bar.style.transform = `scaleX(${p})`;
+  };
+
+  /* Camera: close on the pad, pulled out over the limb in orbit, then behind
+     the rocket on the way out, then above the Moon for the landing. */
+  const up = new Vector3(0, 1, 0);
+  const tmp = new Vector3(), tan = new Vector3(), camPos = new Vector3(), look = new Vector3();
+  const q = new Quaternion(), qLand = new Quaternion();
+  const camOffset = (p, pos, dir) => {
+    const radial = pos.clone().normalize();
+    const side = new Vector3().crossVectors(dir, radial);
+    if (side.lengthSq() < 1e-4) side.set(1, 0, 0); else side.normalize();
+    if (p < 0.06) return new Vector3(9, 4, 15);
+    if (p < 0.5) {
+      const k = MathUtils.smoothstep(p, 0.06, 0.32);
+      return new Vector3(9, 4, 15).lerp(side.clone().multiplyScalar(16).add(radial.clone().multiplyScalar(11)).add(dir.clone().multiplyScalar(-16)), k);
+    }
+    if (p < 0.94) {
+      const k = MathUtils.smoothstep(p, 0.5, 0.62);
+      const orbit = side.clone().multiplyScalar(16).add(radial.clone().multiplyScalar(11)).add(dir.clone().multiplyScalar(-16));
+      const chase = dir.clone().multiplyScalar(-22).add(radial.clone().multiplyScalar(7)).add(side.clone().multiplyScalar(6));
+      return orbit.lerp(chase, k);
+    }
+    const n = pos.clone().sub(MOON).normalize();
+    const k = MathUtils.smoothstep(p, 0.94, 1);
+    const chase = dir.clone().multiplyScalar(-22).add(radial.clone().multiplyScalar(7)).add(side.clone().multiplyScalar(6));
+    const above = n.clone().multiplyScalar(10).add(side.clone().multiplyScalar(14)).add(new Vector3().crossVectors(n, side).multiplyScalar(4));
+    return chase.lerp(above, k);
+  };
+
+  let target = 0, prog = 0, w = 0, h = 0, raf = 0, last = performance.now();
+  const readScroll = () => {
+    const r = flight.getBoundingClientRect();
+    const span = flight.offsetHeight - innerHeight;
+    target = calm.matches ? 0.3 : MathUtils.clamp(-r.top / Math.max(1, span), 0, 1);
+  };
+  const size = () => {
+    w = innerWidth; h = innerHeight;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 700 ? 1.5 : 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.fov = w < 700 ? 62 : 50;
+    camera.updateProjectionMatrix();
+  };
+
+  const frame = (now) => {
+    raf = 0;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const ease = calm.matches ? 1 : 1 - Math.pow(0.0015, dt);
+    prog += (target - prog) * ease;
+    if (Math.abs(target - prog) < 1e-5) prog = target;
+    const p = prog;
+
+    const u = toU(p);
+    path.getPoint(u, tmp);
+    path.getTangent(Math.min(u + 0.0005, 1), tan).normalize();
+    rocket.position.copy(tmp);
+    q.setFromUnitVectors(up, tan);
+    if (p < 0.03) q.identity();
+    const landK = MathUtils.smoothstep(p, 0.955, 0.99);
+    if (landK > 0) {
+      qLand.setFromUnitVectors(up, rocket.position.clone().sub(MOON).normalize());
+      q.slerp(qLand, landK);
+    }
+    rocket.quaternion.copy(q);
+
+    const coast = p > 0.2 && p < 0.52 ? 0.15 : 1;
+    const power = p < 0.015 ? 0.35 + 0.65 * (p / 0.015) : p > 0.985 ? 0 : coast;
+    flameMat.uniforms.power.value = power;
+    flame.scale.set(1, 0.6 + power * (p < 0.2 ? 1.2 : 0.6), 1);
+    flameMat.uniforms.t.value = now / 1000;
+    earthMat.uniforms.t.value = now / 1000;
+    earth.rotation.y = -p * 0.6;
+
+    camPos.copy(rocket.position).add(camOffset(p, rocket.position, tan));
+    camera.position.copy(camPos);
+    look.copy(rocket.position).add(tan.clone().multiplyScalar(p < 0.06 ? 0 : 3)).add(new Vector3(0, p < 0.06 ? 3 : 0, 0));
+    if (w < 900) look.add(new Vector3(0, 5.5, 0).multiplyScalar(1 - MathUtils.smoothstep(p, 0.02, 0.12)));
+    if (w >= 900) look.add(new Vector3(-4.2, 0, 2.5).multiplyScalar(1 - MathUtils.smoothstep(p, 0.02, 0.12)));
+    /* In orbit, aim a little toward the Earth so its limb fills the bottom of the frame. */
+    const dip = MathUtils.smoothstep(p, 0.08, 0.25) * (1 - MathUtils.smoothstep(p, 0.5, 0.66));
+    look.add(rocket.position.clone().normalize().multiplyScalar(-8 * dip));
+    camera.up.copy(p < 0.94 ? rocket.position.clone().normalize() : rocket.position.clone().sub(MOON).normalize());
+    camera.lookAt(look);
+
+    telemetry(p);
+    renderer.render(scene, camera);
+    if (!calm.matches && (Math.abs(target - prog) > 1e-5 || p < 0.995)) queue();
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+  addEventListener('scroll', () => { readScroll(); queue(); }, { passive: true });
+  addEventListener('resize', () => { size(); readScroll(); queue(); });
+  size();
+  readScroll();
+  prog = target;
+  queue();
+}

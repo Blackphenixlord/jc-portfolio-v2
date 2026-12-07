@@ -146,27 +146,31 @@ function start() {
   pad.position.set(0, R, 0);
   scene.add(pad);
 
-  /* Rocket: steel body, black interstage, fins, and an engine flame. */
+  /* Rocket, in the shape of NASA's SLS: an orange foam core stage, two white
+     solid boosters that drop away after the climb, an upper stage, and a
+     crew capsule with its escape tower. */
   const rocket = new Group();
   const body = new Group();
-  const hullMat = new MeshStandardMaterial({ color: 0xe9edf2, metalness: 0.25, roughness: 0.35, emissive: 0x1a1f28 });
-  const profile = [
-    [0, 0], [0.55, 0], [0.6, 0.15], [0.6, 4.2], [0.58, 4.7], [0.5, 5.2], [0.36, 5.7], [0.18, 6.05], [0, 6.2],
-  ].map(([x, y]) => new Vector2(x, y));
-  body.add(new Mesh(new LatheGeometry(profile, 48), hullMat));
-  const band = new Mesh(new CylinderGeometry(0.61, 0.61, 0.35, 48), new MeshStandardMaterial({ color: 0x15181d, roughness: 0.6 }));
-  band.position.y = 3.1;
-  body.add(band);
+  const mat = (color, o = {}) => new MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.1, ...o });
+  const foam = mat(0xd9772b, { roughness: 0.8 });
+  const white = mat(0xeef1f4, { roughness: 0.4, emissive: 0x15181e });
+  const black = mat(0x1a1c20, { roughness: 0.6 });
+  const metal = mat(0x6d7178, { metalness: 0.7, roughness: 0.35 });
+  const cyl = (rt, rb, hgt, m, y, seg = 40) => { const c = new Mesh(new CylinderGeometry(rt, rb, hgt, seg), m); c.position.y = y; return c; };
+  body.add(cyl(0.5, 0.5, 4.1, foam, 2.15));          // core stage
+  body.add(cyl(0.5, 0.5, 0.18, black, 0.12));        // engine section
+  body.add(cyl(0.5, 0.5, 0.05, black, 3.0));         // stringer band
+  body.add(cyl(0.42, 0.5, 0.35, white, 4.37));       // stage adapter
+  body.add(cyl(0.3, 0.42, 0.55, white, 4.82));       // upper stage
+  body.add(cyl(0.33, 0.33, 0.12, white, 5.15));      // service module
+  body.add(cyl(0.1, 0.33, 0.42, mat(0xc9ced6, { metalness: 0.5, roughness: 0.3 }), 5.42)); // capsule fairing
+  body.add(cyl(0.025, 0.025, 0.7, metal, 5.95, 8)); // escape tower
+  body.add(cyl(0.0, 0.07, 0.18, white, 6.38, 16));
   for (let i = 0; i < 4; i++) {
-    const fin = new Mesh(new BoxGeometry(0.06, 1.1, 0.7), new MeshStandardMaterial({ color: 0x15181d, roughness: 0.6 }));
-    const a = (i / 4) * Math.PI * 2;
-    fin.position.set(Math.cos(a) * 0.75, 0.6, Math.sin(a) * 0.75);
-    fin.rotation.y = -a;
-    body.add(fin);
+    const n = cyl(0.07, 0.11, 0.22, metal, -0.06, 16);
+    n.position.x = (i % 2 ? 1 : -1) * 0.16; n.position.z = (i < 2 ? 1 : -1) * 0.16;
+    body.add(n);
   }
-  const bell = new Mesh(new CylinderGeometry(0.28, 0.42, 0.45, 32, 1, true), new MeshStandardMaterial({ color: 0x3a3d42, metalness: 0.8, roughness: 0.35 }));
-  bell.position.y = -0.2;
-  body.add(bell);
   const flameMat = new ShaderMaterial({
     uniforms: { t: { value: 0 }, power: { value: 0 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -179,10 +183,25 @@ function start() {
         gl_FragColor=vec4(c*a*1.8,a); }`,
     transparent: true, blending: AdditiveBlending, depthWrite: false,
   });
-  const flame = new Mesh(new ConeGeometry(0.4, 4, 24, 1, true), flameMat);
-  flame.rotation.x = Math.PI;
-  flame.position.y = -2.4;
+  const makeFlame = (r, len) => { const f = new Mesh(new ConeGeometry(r, len, 24, 1, true), flameMat); f.rotation.x = Math.PI; return f; };
+  const flame = makeFlame(0.42, 4);
+  flame.position.y = -2.2;
   body.add(flame);
+  const boosters = [-1, 1].map((sgn) => {
+    const g = new Group();
+    g.add(cyl(0.2, 0.2, 3.7, white, 1.95, 32));
+    g.add(cyl(0.0, 0.2, 0.45, white, 4.02, 32));
+    g.add(cyl(0.205, 0.205, 0.06, black, 1.2, 32));
+    g.add(cyl(0.205, 0.205, 0.06, black, 2.7, 32));
+    g.add(cyl(0.14, 0.2, 0.25, black, 0.0, 24));
+    const bf = makeFlame(0.24, 3.4);
+    bf.position.y = -1.9;
+    g.add(bf);
+    g.userData = { sgn, flame: bf };
+    g.position.x = sgn * 0.72;
+    body.add(g);
+    return g;
+  });
   rocket.add(body);
   scene.add(rocket);
 
@@ -217,7 +236,41 @@ function start() {
   const hud = {
     alt: document.querySelector('[data-alt]'), vel: document.querySelector('[data-vel]'),
     met: document.querySelector('[data-met]'), phase: document.querySelector('[data-phase]'),
-    bar: document.querySelector('[data-progress]'),
+    bar: document.querySelector('[data-progress]'), log: document.querySelector('[data-log]'),
+  };
+  /* Flight computer log: what the computer would print at each point, and
+     the project each stretch of the flight is about. */
+  const LOG = [
+    [0, '> boot flight_computer --pilot "J. Collado"'],
+    [0.004, 'launch poll: java python c sql js ts ... GO'],
+    [0.02, 'T-0  liftoff from Brownsville, TX'],
+    [0.11, 'SRB separation ............... nominal'],
+    [0.16, 'MECO. orbit insertion ......... ok'],
+    [0.17, '> load inventory_chain_system --for nasa_hunch'],
+    [0.2, '  rfid.scan() -> parts tracked in real time'],
+    [0.25, '  result: Houston finals'],
+    [0.27, '> load vr_training --engine unreal --lab lanl'],
+    [0.32, '  result: delivered, 1 student selected to visit'],
+    [0.36, '> load progresso_city --secure'],
+    [0.41, '> load hallpass --stack electron,react,sqlite'],
+    [0.45, '  result: approved by principal'],
+    [0.52, 'TLI burn complete. heading for the Moon'],
+    [0.6, '> load vitals --model llama3.2:3b --offline'],
+    [0.66, '  vitals.ask("cramping pain?") -> URGENT, contact ground'],
+    [0.72, '  role: team lead, TETHER'],
+    [0.9, 'lunar descent. throttle 60%'],
+    [0.985, 'touchdown. open_to_internships = true'],
+  ];
+  let logShown = -1;
+  const renderLog = (p) => {
+    if (!hud.log) return;
+    hud.log.classList.toggle('off', p < 0.1 || p > 0.95);
+    let n = 0;
+    while (n < LOG.length && LOG[n][0] <= p) n++;
+    if (n === logShown) return;
+    logShown = n;
+    const lines = LOG.slice(Math.max(0, n - 9), n).map(([, l]) => l);
+    hud.log.textContent = lines.join('\n');
   };
   const phases = [
     [0.02, 'On the pad'], [0.18, 'Ascent'], [0.5, 'Low Earth orbit'], [0.86, 'Coast to the Moon'], [0.985, 'Lunar descent'], [1.01, 'Landed'],
@@ -238,6 +291,7 @@ function start() {
     if (hud.met) hud.met.textContent = fmtClock(hours);
     if (hud.phase) hud.phase.textContent = phases.find(([q]) => p < q)[1];
     if (hud.bar) hud.bar.style.transform = `scaleX(${p})`;
+    renderLog(p);
   };
 
   /* Camera: close on the pad, pulled out over the limb in orbit, then behind
@@ -308,6 +362,15 @@ function start() {
     const power = p < 0.015 ? 0.35 + 0.65 * (p / 0.015) : p > 0.985 ? 0 : coast;
     flameMat.uniforms.power.value = power;
     flame.scale.set(1, 0.6 + power * (p < 0.2 ? 1.2 : 0.6), 1);
+    /* Booster separation: they push out, tumble and fall behind. */
+    const sep = MathUtils.smoothstep(p, 0.11, 0.2);
+    boosters.forEach((g) => {
+      const k = g.userData.sgn;
+      g.position.set(k * (0.72 + sep * 6), -sep * 14, sep * 2);
+      g.rotation.z = -k * sep * 1.2;
+      g.visible = sep < 0.98;
+      g.userData.flame.visible = sep < 0.05;
+    });
     flameMat.uniforms.t.value = now / 1000;
     earthMat.uniforms.t.value = now / 1000;
     earth.rotation.y = -p * 0.6;

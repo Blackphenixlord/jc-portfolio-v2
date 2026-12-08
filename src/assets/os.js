@@ -44,6 +44,7 @@
 
   /* Icons: simple line drawings, one per app. */
   const ICON = {
+    welcome: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
     files: '<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
     terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/>',
     about: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
@@ -80,11 +81,11 @@
     clock,
     h('div', { class: 'bar-r' },
       h('button', { class: 'pill', type: 'button', onclick: () => open('mail') }, h('span', { class: 'dot', 'aria-hidden': 'true' }), 'Open to internships'),
-      h('a', { class: 'bar-plain', href: '#plain', onclick: (e) => { e.preventDefault(); plainView(); } }, 'Plain view')),
+      h('a', { class: 'bar-plain', href: '#plain', onclick: (e) => { e.preventDefault(); plainView(); } }, 'Simple view')),
     launcher);
 
   const APPS = [
-    ['files', 'Projects'], ['terminal', 'Terminal'], ['about', 'About me'], ['resume', 'Résumé'],
+    ['welcome', 'Start'], ['files', 'Projects'], ['terminal', 'Terminal'], ['about', 'About me'], ['resume', 'Résumé'],
     ['mail', 'Contact'], ['web', 'Web'], ['snake', 'Snake'], ['wall', 'Wallpaper'],
   ];
   const dock = h('nav', { class: 'dock', 'aria-label': 'Apps' },
@@ -111,19 +112,29 @@
     const r = desk.getBoundingClientRect();
     return { x: OUT, y: OUT, w: r.width - OUT * 2, h: r.height - OUT * 2 };
   };
-  /* Dwindle: each new window splits the last space along its longer side. */
+  /* Master and stack: the newest window gets the big space on the left,
+     older ones share a column on the right. Keeps every window readable. */
   const layout = () => {
     if (phone.matches) return;
     const list = wins.filter((w) => w.ws === ws && !w.min);
-    let r = deskRect();
+    const R = deskRect();
     const full = list.find((w) => w.full);
-    list.forEach((w, i) => {
+    const master = list[list.length - 1];
+    const stack = list.slice(0, -1).reverse().slice(0, 3);
+    const narrow = R.w < 1000;
+    const mw = stack.length ? (narrow ? R.w : Math.round(R.w * 0.6)) : R.w;
+    list.forEach((w) => {
       w.el.hidden = false;
-      let box;
-      if (full) box = w === full ? deskRect() : null;
-      else if (i === list.length - 1) box = r;
-      else if (r.w >= r.h) { box = { ...r, w: (r.w - GAP) / 2 }; r = { ...r, x: r.x + box.w + GAP, w: box.w }; }
-      else { box = { ...r, h: (r.h - GAP) / 2 }; r = { ...r, y: r.y + box.h + GAP, h: box.h }; }
+      let box = null;
+      if (full) box = w === full ? R : null;
+      else if (w === master) box = { x: R.x, y: R.y, w: mw, h: R.h };
+      else if (!narrow) {
+        const i = stack.indexOf(w);
+        if (i >= 0) {
+          const sh = (R.h - GAP * (stack.length - 1)) / stack.length;
+          box = { x: R.x + mw + GAP, y: R.y + i * (sh + GAP), w: R.w - mw - GAP, h: sh };
+        }
+      }
       if (!box) { w.el.hidden = true; return; }
       Object.assign(w.el.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
     });
@@ -150,6 +161,11 @@
     layout();
     (next?.el.querySelector('[data-autofocus]') || next?.el || dock.querySelector('.dock-app'))?.focus({ preventScroll: true });
   };
+  const promote = (w) => {
+    const last = wins.filter((o) => o.ws === ws).pop();
+    if (last !== w) { wins = wins.filter((o) => o !== w); wins.push(w); layout(); }
+    focus(w);
+  };
   const switchWs = (n) => { ws = n; layout(); const top = [...wins].reverse().find((w) => w.ws === ws); focus(top || null); };
 
   const makeWin = (app, title, body, opts = {}) => {
@@ -161,7 +177,7 @@
       h('div', { class: 'win-ctl' },
         phone.matches ? null : h('button', { type: 'button', class: 'c-full', 'aria-label': `Fill the screen with ${title}`, onclick: () => { w.full = !w.full; layout(); } }),
         h('button', { type: 'button', class: 'c-close', 'aria-label': `Close ${title}`, onclick: () => close(w) })));
-    w.el = h('section', { class: `win app-${app}`, role: 'region', 'aria-labelledby': `${id}-t`, tabindex: '-1', onpointerdown: () => focus(w) }, head, h('div', { class: 'win-body' }, body));
+    w.el = h('section', { class: `win app-${app}`, role: 'region', 'aria-labelledby': `${id}-t`, tabindex: '-1', onpointerdown: (e) => { if (!e.target.closest('.win-ctl')) promote(w); } }, head, h('div', { class: 'win-body' }, body));
     if (!calm.matches) w.el.classList.add('opening');
     desk.append(w.el);
     wins.push(w);
@@ -176,10 +192,10 @@
   /* ---------- Apps ---------- */
   const open = (app, arg) => {
     toggleMenu(false);
-    const single = ['files', 'about', 'resume', 'mail', 'snake', 'wall'];
+    const single = ['welcome', 'files', 'about', 'resume', 'mail', 'snake', 'wall'];
     if (single.includes(app) || app === 'project') {
       const existing = wins.find((w) => w.app === app && (app !== 'project' || w.arg === arg));
-      if (existing) { if (existing.ws !== ws) switchWs(existing.ws); focus(existing); existing.el.focus(); return existing; }
+      if (existing) { if (existing.ws !== ws) switchWs(existing.ws); promote(existing); existing.el.focus(); return existing; }
     }
     const make = APP[app];
     return make ? make(arg) : null;
@@ -187,6 +203,23 @@
 
   const statusTag = (p) => h('span', { class: `st st-${p.kind}` }, p.status);
   const APP = {
+    welcome() {
+      const big = (id, label, sub) => h('button', { class: 'big', type: 'button', onclick: () => open(id) }, icon(id), h('span', {}, h('b', {}, label), h('small', {}, sub)));
+      const body = h('div', { class: 'welcome' },
+        h('p', { class: 'w-hi' }, 'Hi, I’m'),
+        h('h3', {}, 'Joshua Collado'),
+        h('p', { class: 'w-role' }, 'Future computer engineer, Class of 2027'),
+        h('p', {}, 'I’m a dual enrollment student at UTRGV from South Texas, and I build software for real users: NASA HUNCH, a Los Alamos-partnered VR project, a city website, and a classroom app a principal approved.'),
+        h('p', { class: 'w-how' }, 'This site works like a computer. Click a button below, or any icon in the dock at the bottom.'),
+        h('div', { class: 'bigs' },
+          big('files', 'See my projects', 'Photos and case studies'),
+          big('about', 'About me', 'School, programs, goals'),
+          big('resume', 'My résumé', 'One page, printable'),
+          big('mail', 'Contact me', 'Open to internships')),
+        h('p', { class: 'w-tech' }, 'Like computers? Try the ', h('button', { type: 'button', class: 'tl-in', onclick: () => open('terminal') }, 'Terminal'), ' or a game of ', h('button', { type: 'button', class: 'tl-in', onclick: () => open('snake') }, 'Snake'), '. Prefer a normal page? Use ', h('a', { href: '#plain', onclick: (e) => { e.preventDefault(); plainView(); } }, 'Simple view'), '.'));
+      body.querySelector('.big')?.setAttribute('data-autofocus', '');
+      return makeWin('welcome', 'Welcome', body);
+    },
     files() {
       const tile = (p) => h('button', { class: 'file', type: 'button', onclick: () => open('project', p.slug) },
         p.photos[0] ? h('img', { src: img(p.photos[0].src), alt: '', loading: 'lazy', decoding: 'async' })
@@ -441,7 +474,7 @@
 
   /* ---------- Boot ---------- */
   const startDesk = () => {
-    if (!phone.matches) { open('terminal'); open('files'); focus(wins[0]); wins[0].el.querySelector('.term-in')?.focus({ preventScroll: true }); }
+    if (!phone.matches) { open('files'); open('welcome'); }
   };
   if (calm.matches || session.get('jc-os-booted')) { startDesk(); return; }
   session.set('jc-os-booted', '1');
@@ -454,7 +487,7 @@
     'Starting JoshOS ...',
   ];
   const bootText = h('pre', {});
-  const boot = h('div', { class: 'boot', 'aria-hidden': 'true' }, bootText, h('p', { class: 'boot-skip' }, 'Press any key to skip'));
+  const boot = h('div', { class: 'boot', 'aria-hidden': 'true' }, bootText, h('p', { class: 'boot-skip' }, 'Click anywhere to skip'));
   os.append(boot);
   let li = 0, done = false;
   const finish = () => {
@@ -468,9 +501,9 @@
   addEventListener('pointerdown', finish, { once: true });
   const type = () => {
     if (done) return;
-    if (li >= lines.length) { setTimeout(finish, 350); return; }
+    if (li >= lines.length) { setTimeout(finish, 250); return; }
     bootText.textContent += `${lines[li++]}\n`;
-    setTimeout(type, 230);
+    setTimeout(type, 120);
   };
   setTimeout(type, 200);
 })();

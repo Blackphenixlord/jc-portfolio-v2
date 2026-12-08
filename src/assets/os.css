@@ -193,16 +193,34 @@
     justify-self: center; display: flex; gap: 4px; margin: 0 0 10px; padding: 6px; border-radius: 16px; z-index: 3;
     background: rgb(11 14 20 / 0.78); border: 1px solid var(--line); backdrop-filter: blur(10px);
   }
-  .dock-app { position: relative; display: grid; place-items: center; inline-size: 46px; block-size: 46px; border-radius: 12px; border: 0; background: none; cursor: pointer; color: var(--ink); }
+  .dock-app { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; min-inline-size: 64px; block-size: 58px; padding: 0 6px; border-radius: 12px; border: 0; background: none; cursor: pointer; color: var(--ink); }
   .dock-app .ico svg { inline-size: 24px; block-size: 24px; }
   .dock-app:hover { background: rgb(255 255 255 / 0.08); color: var(--cool); }
-  .dock-app.running::after { content: ''; position: absolute; inset-block-end: 3px; inline-size: 4px; block-size: 4px; border-radius: 50%; background: var(--cool); }
-  .dock-label { position: absolute; inset-block-end: calc(100% + 8px); padding: 2px 8px; border-radius: 6px; background: rgb(14 18 26 / 0.95); border: 1px solid var(--line); font-size: 12px; white-space: nowrap; opacity: 0; pointer-events: none; }
-  .dock-app:hover .dock-label, .dock-app:focus-visible .dock-label { opacity: 1; }
+  .dock-app.running::after { content: ''; position: absolute; inset-block-start: 3px; inline-size: 4px; block-size: 4px; border-radius: 50%; background: var(--cool); }
+  .dock-label { font-size: 11px; line-height: 1; color: var(--ink-2); white-space: nowrap; }
+  .dock-app:hover .dock-label, .dock-app.running .dock-label { color: var(--ink); }
   @media (prefers-reduced-motion: no-preference) {
     .dock-app { transition: transform 160ms; }
     .dock-app:hover { transform: translateY(-4px) scale(1.08); }
   }
+
+  /* Welcome */
+  .welcome { padding: 26px 28px; display: grid; gap: 12px; align-content: start; max-inline-size: 46rem; }
+  .w-hi { color: var(--ink-2); font-size: 15px; }
+  .welcome h3 { font-size: clamp(2.2rem, 1.2rem + 2.6vw, 3.6rem); font-stretch: 120%; font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; font-family: inherit; }
+  .welcome .w-role { font-size: 17px; }
+  .welcome p { font-size: 15.5px; line-height: 1.5; }
+  .w-how { color: var(--ink-2); }
+  .bigs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-block: 6px; }
+  .big { display: flex; align-items: center; gap: 12px; text-align: start; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: rgb(255 255 255 / 0.05); cursor: pointer; }
+  .big:hover { background: rgb(95 199 194 / 0.12); border-color: var(--cool); }
+  .big .ico { inline-size: 42px; block-size: 42px; border-radius: 10px; background: rgb(95 199 194 / 0.15); color: var(--cool); flex: none; }
+  .big span:last-child { display: grid; gap: 2px; }
+  .big b { font-size: 16px; }
+  .big small { font-size: 12.5px; color: var(--ink-2); }
+  .w-tech { font-size: 13.5px !important; color: var(--ink-2); }
+  .tl-in { border: 0; background: none; color: var(--cool); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0; }
+  @container (max-width: 520px) { .bigs { grid-template-columns: 1fr; } }
 
   /* Boot */
   .boot { position: absolute; inset: 0; z-index: 20; background: #000; padding: 32px; font-family: var(--mono); font-size: 14px; color: #c9d3e0; }

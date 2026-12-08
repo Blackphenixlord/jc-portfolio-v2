@@ -474,7 +474,13 @@
 
   /* ---------- Boot ---------- */
   const startDesk = () => {
-    if (!phone.matches) { open('files'); open('welcome'); }
+    /* Pages link here with ?open=<app> (the Terminal in their dock). */
+    const ask = new URLSearchParams(location.search).get('open');
+    if (ask && APP[ask] && ask !== 'project') {
+      if (!phone.matches) open('welcome');
+      open(ask);
+      history.replaceState(null, '', location.pathname);
+    } else if (!phone.matches) { open('files'); open('welcome'); }
   };
   if (calm.matches || session.get('jc-os-booted')) { startDesk(); return; }
   session.set('jc-os-booted', '1');

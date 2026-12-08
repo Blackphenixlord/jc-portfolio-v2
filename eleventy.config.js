@@ -14,6 +14,18 @@ export default function (config) {
 
   config.addFilter('jsonld', (v) => JSON.stringify(v).replace(/</g, '\\u003c'));
   config.addFilter('bySlug', (list, slug) => list.find((p) => p.slug === slug));
+  /* The home page OS reads a trimmed copy of the data as JSON. */
+  config.addFilter('osData', (projects, experience, site) => JSON.stringify({
+    projects: projects.map((p) => ({
+      slug: p.slug, sheet: p.sheet || 0, title: p.title, subtitle: p.subtitle, org: p.org, years: p.years,
+      role: p.role, team: p.team || '', status: p.status, kind: p.statusKind, categories: p.categories,
+      stack: p.stack || [], summary: p.summary, outcome: p.outcome || '',
+      photos: (p.photos || []).map((f) => ({ src: f.src, alt: f.alt, caption: f.caption || '' })),
+      links: p.links || [],
+    })),
+    experience: experience.map((e) => ({ slug: e.slug, name: e.name, years: e.years, role: e.role })),
+    site: { email: site.email, github: site.github, linkedin: site.linkedin, location: site.location },
+  }).replace(/</g, '\\u003c'));
   config.addFilter('isoDate', (d) => new Date(d).toISOString().slice(0, 10));
   /* Meta descriptions: cut at a word boundary under 160 characters. */
   config.addFilter('clip', (s, n = 158) => {

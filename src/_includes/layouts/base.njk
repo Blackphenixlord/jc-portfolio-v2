@@ -34,6 +34,7 @@
 <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="stylesheet" href="/assets/shell.css">
+<script type="speculationrules">{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"*?open=*"}}]},"eagerness":"moderate"}]}</script>
 <script>try{var w=localStorage.getItem('jc-os-wall');document.documentElement.dataset.wall=w||'dusk';if(self!==top)document.documentElement.classList.add('embedded')}catch(e){}</script>
 {%- if navKey == 'home' %}
 <link rel="stylesheet" href="/assets/os.css">
@@ -69,6 +70,10 @@
       <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m10.5 10.5 3.5 3.5" stroke="currentColor" stroke-width="1.5"/></svg>
       <span class="label">Search</span><kbd>Ctrl K</kbd>
     </button>
+    {%- if navKey != 'home' %}
+    <time class="bar-clock" data-clock></time>
+    <a class="pill" href="/contact/"><span class="dot" aria-hidden="true"></span>Open to internships</a>
+    {%- endif %}
   </div>
 </header>
 

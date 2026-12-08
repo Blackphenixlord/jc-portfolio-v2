@@ -1,19 +1,21 @@
 {#- The JoshOS dock on every page that isn't the desktop. Same apps as the
     desktop's dock; the ones that only live on the desktop open it there. -#}
 {%- set dockApps = [
-  ['start', 'Start', '/', '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>', 'home'],
-  ['files', 'Projects', '/work/', '<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>', 'work'],
-  ['exp', 'Experience', '/experience/', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>', 'experience'],
-  ['about', 'About me', '/about/', '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', 'about'],
-  ['resume', 'Résumé', '/resume/', '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>', 'resume'],
-  ['mail', 'Contact', '/contact/', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', 'contact'],
-  ['terminal', 'Terminal', '/?open=terminal', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/>', '']
+  ['Start', '/', '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>', 'home'],
+  ['Projects', '/work/', '<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>', 'work'],
+  ['Experience', '/experience/', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>', 'experience'],
+  ['Terminal', '/?open=terminal', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/>', ''],
+  ['About me', '/about/', '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', 'about'],
+  ['Résumé', '/resume/', '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>', 'resume'],
+  ['Contact', '/contact/', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', 'contact'],
+  ['Snake', '/?open=snake', '<path d="M5 17h5a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h9"/><circle cx="18" cy="5" r="1.5"/>', ''],
+  ['Wallpaper', '/?open=wall', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>', '']
 ] %}
 <nav class="shell-dock" aria-label="Apps">
   {%- for app in dockApps %}
-  <a class="dock-app{% if navKey == app[4] and app[4] %} running{% endif %}" href="{{ app[2] }}"{% if navKey == app[4] and app[4] %} aria-current="page"{% endif %}>
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{{ app[3] | safe }}</svg>
-    <span>{{ app[1] }}</span>
+  <a class="dock-app{% if navKey == app[3] and app[3] %} running{% endif %}" href="{{ app[1] }}"{% if navKey == app[3] and app[3] %} aria-current="page"{% endif %}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{{ app[2] | safe }}</svg>
+    <span>{{ app[0] }}</span>
   </a>
   {%- endfor %}
 </nav>

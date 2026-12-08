@@ -7,6 +7,12 @@
   const root = document.documentElement;
   const BASE = ($('link[rel="home"]')?.getAttribute('href') || '/').replace(/\/?$/, '/');
   const go = (href) => (/^https?:/.test(href) ? href : BASE + href.replace(/^\//, ''));
+  /* JoshOS top bar clock on every page. */
+  const clockEl = document.querySelector('[data-clock]');
+  if (clockEl) {
+    const t = () => { const d = new Date(); clockEl.textContent = d.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }); clockEl.dateTime = d.toISOString(); };
+    t(); setInterval(t, 15000);
+  }
   const store = {
     get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
     set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },

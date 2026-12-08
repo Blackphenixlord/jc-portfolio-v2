@@ -39,6 +39,7 @@
 
   /* Bar */
   .bar {
+    view-transition-name: bar;
     position: relative; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
     margin: 8px 10px 0; padding: 4px 8px; border-radius: 10px;
     background: rgb(11 14 20 / 0.78); border: 1px solid var(--line); backdrop-filter: blur(10px);
@@ -156,6 +157,12 @@
   .proj-links { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-block-start: 4px; }
   .btn-os { display: inline-flex; padding: 6px 12px; border-radius: 8px; background: var(--cool); color: #06201f !important; font-weight: 700; text-decoration: none; border: 0; cursor: pointer; }
 
+  .exp-list { display: grid; gap: 4px; }
+  .exp-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgb(255 255 255 / 0.03); }
+  .exp-list a { font-weight: 700; font-size: 16px; }
+  .exp-yrs { color: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .exp-list li span:last-child { grid-column: 1 / -1; color: var(--ink-2); font-size: 13px; }
+
   /* About, mail, web, wallpaper, snake */
   .about { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 18px; padding: 16px; align-items: start; }
   .about > img { inline-size: 100%; border-radius: 8px; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; }
@@ -190,6 +197,7 @@
 
   /* Dock */
   .dock {
+    view-transition-name: dock;
     justify-self: center; display: flex; gap: 4px; margin: 0 0 10px; padding: 6px; border-radius: 16px; z-index: 3;
     background: rgb(11 14 20 / 0.78); border: 1px solid var(--line); backdrop-filter: blur(10px);
   }

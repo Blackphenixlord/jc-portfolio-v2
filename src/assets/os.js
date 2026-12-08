@@ -54,6 +54,7 @@
     snake: '<path d="M5 17h5a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h9"/><circle cx="18" cy="5" r="1.5"/>',
     wall: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
     project: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/>',
+    exp: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',
   };
   const icon = (name) => h('span', { class: 'ico', 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>` });
 
@@ -84,13 +85,14 @@
       h('a', { class: 'bar-plain', href: '#plain', onclick: (e) => { e.preventDefault(); plainView(); } }, 'Simple view')),
     launcher);
 
+  /* Same apps, same order, as the dock on every other page. */
   const APPS = [
-    ['welcome', 'Start'], ['files', 'Projects'], ['terminal', 'Terminal'], ['about', 'About me'], ['resume', 'Résumé'],
-    ['mail', 'Contact'], ['web', 'Web'], ['snake', 'Snake'], ['wall', 'Wallpaper'],
+    ['welcome', 'Start'], ['files', 'Projects'], ['exp', 'Experience'], ['terminal', 'Terminal'], ['about', 'About me'],
+    ['resume', 'Résumé'], ['mail', 'Contact'], ['snake', 'Snake'], ['wall', 'Wallpaper'],
   ];
   const dock = h('nav', { class: 'dock', 'aria-label': 'Apps' },
     APPS.map(([id, label]) => h('button', { class: 'dock-app', type: 'button', 'data-app': id, 'aria-label': label, title: label, onclick: () => open(id) }, icon(id), h('span', { class: 'dock-label' }, label))));
-  APPS.forEach(([id, label]) => launcher.append(h('button', { type: 'button', role: 'menuitem', onclick: () => { toggleMenu(false); open(id); } }, icon(id), label)));
+  [...APPS, ['web', 'Web']].forEach(([id, label]) => launcher.append(h('button', { type: 'button', role: 'menuitem', onclick: () => { toggleMenu(false); open(id); } }, icon(id), label)));
   launcher.append(h('hr'), ...[['Work', '/work/'], ['Experience', '/experience/'], ['About', '/about/'], ['Résumé', '/resume/'], ['Contact', '/contact/']]
     .map(([l, href]) => h('a', { role: 'menuitem', href: go(href) }, `${l} (classic page)`)));
 
@@ -146,6 +148,14 @@
       b.setAttribute('aria-current', i + 1 === ws ? 'true' : 'false');
     });
     dock.querySelectorAll('.dock-app').forEach((b) => b.classList.toggle('running', wins.some((w) => w.app === b.dataset.app)));
+    save();
+  };
+  /* Remember the desktop for this visit, so coming back from a page puts
+     you where you were instead of starting over. */
+  let restoring = false;
+  const save = () => {
+    if (restoring) return;
+    session.set('jc-os-desk', JSON.stringify({ ws, wins: wins.map((w) => ({ app: w.app, arg: w.arg || null, ws: w.ws, full: !!w.full })), top: focused ? wins.indexOf(focused) : -1 }));
   };
   const focus = (w) => {
     focused = w;
@@ -192,7 +202,7 @@
   /* ---------- Apps ---------- */
   const open = (app, arg) => {
     toggleMenu(false);
-    const single = ['welcome', 'files', 'about', 'resume', 'mail', 'snake', 'wall'];
+    const single = ['welcome', 'files', 'exp', 'about', 'resume', 'mail', 'snake', 'wall'];
     if (single.includes(app) || app === 'project') {
       const existing = wins.find((w) => w.app === app && (app !== 'project' || w.arg === arg));
       if (existing) { if (existing.ws !== ws) switchWs(existing.ws); promote(existing); existing.el.focus(); return existing; }
@@ -257,7 +267,16 @@
             ...p.links.slice(0, 2).map((l) => h('a', { href: l.href }, l.label)))));
       const w = makeWin('project', p.title, body);
       w.arg = slug;
+      save();
       return w;
+    },
+    exp() {
+      const body = h('div', { class: 'files' },
+        h('p', { class: 'path' }, '~/experience'),
+        h('ul', { class: 'exp-list', role: 'list' }, DATA.experience.map((e) => h('li', {},
+          h('a', { href: go(`/experience/${e.slug}/`) }, e.name), h('span', { class: 'exp-yrs' }, e.years), h('span', {}, e.role)))),
+        h('p', {}, h('a', { href: go('/experience/'), 'data-autofocus': true }, 'All internships and programs')));
+      return makeWin('exp', 'Experience', body);
     },
     about() {
       const body = h('div', { class: 'about' },
@@ -453,6 +472,17 @@
     return makeWin('snake', 'Snake', body, { onclose: () => clearInterval(timer) });
   }
 
+  /* Leaving the desktop from a link inside a window: that window becomes the
+     page's window (cross-document view transition, where supported). */
+  desk.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    const win = a?.closest('.win');
+    if (!win || a.target || /^(mailto:|https?:)/.test(a.getAttribute('href') || '') && !a.href.startsWith(location.origin)) return;
+    wins.forEach((o) => { o.el.style.viewTransitionName = ''; });
+    win.style.viewTransitionName = 'win';
+  });
+  addEventListener('pageshow', () => wins.forEach((o) => { o.el.style.viewTransitionName = ''; }));
+
   /* ---------- Menu, keys, plain view ---------- */
   function toggleMenu(force) {
     const show = force ?? launcher.hidden;
@@ -477,11 +507,24 @@
     /* Pages link here with ?open=<app> (the Terminal in their dock). */
     const ask = new URLSearchParams(location.search).get('open');
     if (ask && APP[ask] && ask !== 'project') {
-      if (!phone.matches) open('welcome');
+      if (!restore() && !phone.matches) open('welcome');
       open(ask);
       history.replaceState(null, '', location.pathname);
-    } else if (!phone.matches) { open('files'); open('welcome'); }
+    } else if (!restore() && !phone.matches) { open('files'); open('welcome'); }
   };
+  function restore() {
+    let st; try { st = JSON.parse(session.get('jc-os-desk') || 'null'); } catch { st = null; }
+    if (!st || !st.wins?.length || phone.matches) return false;
+    restoring = true;
+    const keep = ws;
+    st.wins.forEach((r) => { ws = r.ws; const w = open(r.app, r.arg); if (w) w.full = r.full; });
+    ws = st.ws || keep;
+    restoring = false;
+    layout();
+    const top = wins[st.top] && wins[st.top].ws === ws ? wins[st.top] : [...wins].reverse().find((w) => w.ws === ws);
+    if (top) { focus(top); top.el.focus({ preventScroll: true }); }
+    return true;
+  }
   if (calm.matches || session.get('jc-os-booted')) { startDesk(); return; }
   session.set('jc-os-booted', '1');
   const lines = [

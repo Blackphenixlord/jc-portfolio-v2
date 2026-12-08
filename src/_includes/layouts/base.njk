@@ -33,6 +33,8 @@
 <link rel="home" href="/">
 <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/shell.css">
+<script>try{var w=localStorage.getItem('jc-os-wall');document.documentElement.dataset.wall=w||'dusk';if(self!==top)document.documentElement.classList.add('embedded')}catch(e){}</script>
 {%- if navKey == 'home' %}
 <link rel="stylesheet" href="/assets/os.css">
 {%- endif %}
@@ -50,7 +52,7 @@
 {%- if heroImage %}{% preloadPic heroImage, heroSizes %}{% endif %}
 <script type="application/ld+json">{{ jsonld | default(defaultLd) | jsonld | safe }}</script>
 </head>
-<body data-contact="{{ site.email }}"{% if navKey == 'home' %} class="page-home"{% endif %}>
+<body data-contact="{{ site.email }}" class="{% if navKey == 'home' %}page-home{% else %}shell{% endif %}">
 <a class="skip" href="#main">Skip to main content</a>
 <header class="masthead">
   <div class="wrap">
@@ -70,6 +72,11 @@
   </div>
 </header>
 
+{%- if navKey != 'home' %}
+<div class="shell-win">
+<div class="shell-head" aria-hidden="true"><span class="shell-title">{{ title.split(" | ")[0] }}</span><span class="shell-dots"><span></span><span></span></span></div>
+<a class="shell-close" href="/" aria-label="Close this window and go to the JoshOS desktop"></a>
+{%- endif %}
 <main id="main" tabindex="-1">
 {{ content | safe }}
 </main>
@@ -110,6 +117,10 @@
     </section>
   </div>
 </footer>
+{%- if navKey != 'home' %}
+</div>
+{% include "partials/os-dock.njk" %}
+{%- endif %}
 
 <dialog class="cmdk" id="cmdk" aria-label="Search the site">
   <form method="dialog" role="search">

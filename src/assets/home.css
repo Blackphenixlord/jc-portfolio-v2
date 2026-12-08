@@ -132,6 +132,8 @@
   .log .status[data-kind='progress'] { --c: var(--redline); }
 
   .land-h { font-size: clamp(2.6rem, 0.8rem + 7vw, 8rem); font-stretch: 125%; font-weight: 800; line-height: 0.85; letter-spacing: -0.04em; margin-block: var(--s-3) var(--s-5); text-shadow: 0 4px 40px #000; }
+  .land-h { max-inline-size: 8ch; }
+  .ch-land .wrap > :not(.email) { max-inline-size: min(100%, 44rem); }
   .ch-land .email { margin-block-start: var(--s-5); }
   .ch-land .email a {
     font-size: clamp(1.05rem, 0.4rem + 3.4vw, 3.6rem); font-weight: 750; font-stretch: 110%; letter-spacing: -0.02em;

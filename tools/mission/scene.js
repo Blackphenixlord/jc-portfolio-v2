@@ -395,7 +395,7 @@ function start() {
       look.add(n.multiplyScalar(2.2 * settle));
       if (w >= 900) {
         const right = new Vector3().subVectors(look, camPos).cross(camera.up).normalize();
-        look.add(right.multiplyScalar(-7 * settle));
+        look.add(right.multiplyScalar(-11 * settle));
       }
     }
     /* In orbit, aim a little toward the Earth so its limb fills the bottom of the frame. */
